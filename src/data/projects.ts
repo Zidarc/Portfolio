@@ -14,7 +14,8 @@ export type ProjectTheme =
   | 'pixel'
   | 'vision'
   | 'dashboard'
-  | 'mystery';
+  | 'mystery'
+  | 'coast';
 
 export interface Project {
   id: string;
@@ -52,6 +53,18 @@ export const projects: Project[] = [
     repo: 'https://github.com/Zidarc/Ishara',
     stamp: 'in development',
     theme: 'vision',
+  },
+  {
+    id: 'coastlens',
+    name: 'CoastLens',
+    tagline: "NASA Space Apps 2026 runner-up: Karachi's mangroves seen by radar",
+    description:
+      "A web map, placed local runner-up at Space Apps, that watches Karachi's mangroves through NISAR's radar, which sees through monsoon cloud. A year of passes flagged eight patches (63 of 18,000 hectares) where the forest's echo faded, so field teams know where to look first.",
+    stack: ['Python', 'NISAR radar', 'Google Earth Engine', 'JavaScript', 'Leaflet', 'Vite', 'GSAP'],
+    repo: 'https://github.com/AhmedMustafa-0817/CoastLens_NasaSpaceAppChallenge',
+    live: 'https://coast-lens-nasa-space-app-challenge.vercel.app',
+    shot: '/projects/coastlens.jpg',
+    theme: 'coast',
   },
   {
     id: 'recursion-hell',
