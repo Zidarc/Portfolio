@@ -170,3 +170,7 @@ docker run -p 8080:8080 --env-file .env.local portfolio   # http://localhost:808
 ---
 
 Made by Ali Hussain, in Karachi.
+
+## License
+
+[MIT](LICENSE): free to use, copy and change, as long as the copyright notice stays.
