@@ -27,13 +27,6 @@ export const roles: Role[] = [
     skills: ['Product development', 'Product management'],
   },
   {
-    title: 'Assistant Director, Registration & Web Dev',
-    org: "The Grand Debate '26",
-    start: '2026',
-    colour: 'blue',
-    skills: ['Web development', 'Registration ops'],
-  },
-  {
     title: 'Programs & Initiatives Co-head',
     org: 'Youth Intelligentsia',
     start: 'Oct 2026',
@@ -53,6 +46,14 @@ export const roles: Role[] = [
     start: 'Sep 2026',
     colour: 'red',
     skills: ['English'],
+  },
+  {
+    title: 'Assistant Director, Registration & Web Dev',
+    org: "The Grand Debate '26",
+    start: 'Oct 2026',
+    end: 'Nov 2026',
+    colour: 'blue',
+    skills: ['Web development', 'Registration ops'],
   },
   {
     title: 'Recursion Hell Co-head',
