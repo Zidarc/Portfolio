@@ -1,9 +1,10 @@
 # Ishara: the repository
 
 - Repository: https://github.com/Zidarc/Ishara
-- GitHub description: AI-driven campus accessibility app bridging the sensory gap for visually and hearing-impaired students — real-time AR wayfinding and adaptive safety alerts where static, single-sense infrastructure fails.
+- GitHub description: Assistive campus navigation for blind and low-vision students. Real-time on-device object detection and depth estimation, with an Android AR overlay (Unity) and audio-haptic cues. An extra aid alongside a white cane or guide dog, not a replacement.
 - Main language: Python
-- Last pushed: 2026-09-07
+- Topics: accessibility, android, assistive-technology, augmented-reality, computer-vision, depth-estimation, edge-ai, healthcare, indoor-navigation, object-detection, openvino, python, streamlit, unity, visually-impaired, yolo
+- Last pushed: 2026-11-26
 
 ## README
 
