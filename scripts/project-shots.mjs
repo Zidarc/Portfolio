@@ -26,7 +26,7 @@ for (const p of todo) {
     console.warn(`${p.id}: still loading after 30 s; taking what's there`);
   }
   // past any intro, to the page itself
-  const skip = page.getByRole('button', { name: /skip intro/i }).or(page.getByRole('link', { name: /skip intro/i }));
+  const skip = page.getByRole('button', { name: /^skip( intro)?$/i }).or(page.getByRole('link', { name: /^skip( intro)?$/i }));
   if (await skip.count()) await skip.first().click().catch(() => {});
   await page.waitForTimeout(2_500); // intros and fonts
   await page.screenshot({ path: `public/projects/${p.id}.jpg`, type: 'jpeg', quality: 72 });
