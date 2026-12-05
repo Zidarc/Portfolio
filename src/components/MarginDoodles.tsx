@@ -31,6 +31,10 @@ const SETS = {
     { name: 'crown', colour: 'yellow', side: 'right', top: 3, size: 92, tilt: 10 },
     { name: 'bolt', colour: 'orange', side: 'left', top: 55, size: 56, tilt: -8 },
   ],
+  wins: [
+    { name: 'sparkle', colour: 'yellow', side: 'left', top: 6, size: 80, tilt: -6 },
+    { name: 'smiley', colour: 'orange', side: 'right', top: 40, size: 64, tilt: 14 },
+  ],
   skills: [
     { name: 'bulb', colour: 'yellow', side: 'right', top: 4, size: 70, tilt: 6 },
     { name: 'spiral', colour: 'purple', side: 'left', top: 40, size: 70, tilt: 0 },

@@ -9,6 +9,7 @@ const LINKS = [
   { id: 'home', label: 'Home', colour: 'red' },
   { id: 'about', label: 'About', colour: 'blue' },
   { id: 'roles', label: 'Roles', colour: 'red' },
+  { id: 'wins', label: 'Wins', colour: 'orange' },
   { id: 'skills', label: 'Skills', colour: 'green' },
   { id: 'projects', label: 'Projects', colour: 'orange' },
   { id: 'contact', label: 'Contact', colour: 'purple' },

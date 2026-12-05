@@ -1,0 +1,10 @@
+.wins__intro {
+  color: var(--ink-soft);
+}
+
+.wins__project {
+  width: fit-content;
+  margin-top: 0.6rem;
+  color: var(--card-ink);
+  font-size: 1.05rem;
+}

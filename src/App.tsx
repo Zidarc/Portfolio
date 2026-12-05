@@ -15,6 +15,7 @@ import { Hero } from './sections/Hero.tsx';
 import { Projects } from './sections/Projects.tsx';
 import { Sketch } from './sections/Sketch.tsx';
 import { Skills } from './sections/Skills.tsx';
+import { Wins } from './sections/Wins.tsx';
 
 /** `?lab` opens the crayon test bench, `?projects` the project box bench; otherwise the site. */
 const params = new URLSearchParams(window.location.search);
@@ -41,7 +42,7 @@ export default function App() {
 }
 
 /** Everything under the hero, in page order. */
-const BELOW = [About, Hats, Skills, Projects, Sketch, Contact];
+const BELOW = [About, Hats, Wins, Skills, Projects, Sketch, Contact];
 
 // Safari has no requestIdleCallback
 const idle = (fn: () => void) =>

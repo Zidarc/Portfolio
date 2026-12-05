@@ -5,6 +5,7 @@ const SECTION_COLOURS: Record<string, string> = {
   home: 'red',
   about: 'blue',
   roles: 'red',
+  wins: 'orange',
   skills: 'green',
   projects: 'orange',
   draw: 'red',
