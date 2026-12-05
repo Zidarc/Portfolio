@@ -4,7 +4,9 @@
 
 .wins__project {
   width: fit-content;
-  margin-top: 0.6rem;
+  /* pinned to the card's bottom so the links line up when event names wrap differently */
+  margin-top: auto;
+  padding-top: 0.6rem;
   color: var(--card-ink);
   font-size: 1.05rem;
 }
