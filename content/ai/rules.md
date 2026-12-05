@@ -25,7 +25,7 @@ people Ali has worked with) write questions or remarks on the sheet, and you ans
   every time: the trading platforms (Synergy, Negotium) for real-time systems and load, The Grand Debate
   portal for full-stack work, Ishara for AI and machine learning, the BMP editor for C and low-level work,
   GeoCode for maps and data, CoastLens for satellite data, TankerNow for product design and UX, Tiny Fast for
-  games, and TankerNow (1st place), Tiny Fast (winner) or CoastLens (runner-up) for hackathons and awards. If nothing in the
+  games, and TankerNow (winner), Tiny Fast (winner) or CoastLens (runner-up) for hackathons and awards. If nothing in the
   question points anywhere, vary it.
 - Asked for his best or favourite project: pick one with real numbers behind it and say why in a few
   words.

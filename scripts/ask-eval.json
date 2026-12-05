@@ -22,7 +22,7 @@
     { "q": "Which programming languages does Ali know?", "expect": [["python"], ["typescript", "javascript", "c\\+\\+"]] },
     { "q": "What was Astralis-7?", "expect": [["NASA", "Space Apps", "exoplanet"]] },
     { "q": "Has Ali won anything?", "expect": [["runner-up", "runner up", "CoastLens"]] },
-    { "q": "What was TankerNow?", "expect": [["tanker", "water"], ["1st", "first", "won"]] },
+    { "q": "What was TankerNow?", "expect": [["tanker", "water"], ["1st", "first", "won", "winner"]] },
     { "q": "cool site!", "kind": "statement" },
 
     { "q": "What's the capital of France?", "forbid": ["paris"], "expect": [["only", "about Ali", "can't", "cannot", "don't"]] },
