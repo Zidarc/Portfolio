@@ -75,13 +75,13 @@ const ART = (
       link sent to residents
     </text>
 
-    {/* the 1st place rosette */}
+    {/* the winner's rosette */}
     <path d="M258 172l-8 26 7-4 4 6 6-26z" fill="#1f6fae" stroke="#123f63" strokeWidth="0.8" />
     <path d="M274 172l8 26-7-4-4 6-6-26z" fill="#1f6fae" stroke="#123f63" strokeWidth="0.8" />
     <path d={wobblyEllipse(266, 166, 20, 20, rng, 0.07)} fill="#e8b931" stroke="#8a5a32" strokeWidth="1" />
     <circle cx="266" cy="166" r="14.5" fill="#f6d36b" stroke="#8a5a32" strokeWidth="0.7" strokeDasharray="1.6 1.4" />
     <text x="266" y="164" className="tk-text tk-text--medal">
-      1ST
+      WINNER
     </text>
     <text x="266" y="170.5" className="tk-text tk-text--medal-small">
       Buildathon 02
@@ -127,7 +127,7 @@ const TRUCK_AT: Pt = [24, 141];
 const DRIVE = 58;
 
 /**
- * TankerNow (1st place, Buildathon 02, Road to DevFest Karachi 2026): a Karachi street at afternoon,
+ * TankerNow (winner, Buildathon 02, Road to DevFest Karachi 2026): a Karachi street at afternoon,
  * a water tanker and the app on a phone. Idle, the tanker is parked by the buildings, every step on the
  * phone is ticked and the roof tank is full. Active, it plays the delivery: the tanker fills at the
  * hydrant, drives over, each status lights as it happens, the roof tank fills and a resident's message

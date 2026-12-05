@@ -59,9 +59,9 @@ export const projects: Project[] = [
   {
     id: 'tankernow',
     name: 'TankerNow',
-    tagline: '1st place at Buildathon 02 (Road to DevFest Karachi 2026): water tankers, tracked live',
+    tagline: 'Winner of Buildathon 02 (Road to DevFest Karachi 2026): water tankers, tracked live',
     description:
-      'A mobile app, designed and built in one day by a team of six, that won 1st place at a Google Design Sprint buildathon. Karachi property managers book water tankers by phone every day; TankerNow books them automatically, tracks each one from hydrant to building, warns the manager first when one is late and sends residents a status link.',
+      'A mobile app, designed and built in one day by a team of six, that won a Google Design Sprint buildathon. Karachi property managers book water tankers by phone every day; TankerNow books them automatically, tracks each one from hydrant to building, warns the manager first when one is late and sends residents a status link.',
     stack: ['Google Design Sprint', 'FigJam', 'React', 'TypeScript', 'Tailwind', 'Vite'],
     repo: 'https://github.com/Zidarc/tankernow',
     live: 'https://tankernow.vercel.app',
