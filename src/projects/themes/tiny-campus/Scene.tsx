@@ -52,7 +52,7 @@ const ART = (
     <path d={wobblyEllipse(222, 26, 22, 7, rng, 0.08)} className="tc-cloud" />
     <path d={wobblyEllipse(292, 60, 18, 6, rng, 0.08)} className="tc-cloud" />
     <text x="14" y="28" className="tc-text tc-text--title">
-      Bone Dash
+      Tiny Fast
     </text>
     <text x="14" y="38" className="tc-text tc-text--small">
       a tiny FAST campus in the sky
@@ -144,7 +144,7 @@ const COIN = (
 );
 
 /**
- * Bone Dash: Tiny FAST (winner, Coders Cup '26 Game Dev): the FAST Karachi campus shrunk to a tiny island
+ * Tiny Fast (winner, Coders Cup '26 Game Dev): the FAST Karachi campus shrunk to a tiny island
  * floating in the sky, with the CS and EE blocks, the mosque, a gold mine and the futsal court. Idle, the
  * knight waits on the court facing three skeletons. Active, the island bobs, gold floats up from the mine,
  * and the knight dashes across the court, smashing each skeleton into a diamond; then they all reset.

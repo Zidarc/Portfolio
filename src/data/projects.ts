@@ -69,8 +69,8 @@ export const projects: Project[] = [
     theme: 'tanker',
   },
   {
-    id: 'bone-dash',
-    name: 'Bone Dash',
+    id: 'tiny-fast',
+    name: 'Tiny Fast',
     tagline: "Coders Cup '26 Game Dev winner: our campus, shrunk to a tiny world",
     description:
       "A 2.5D isometric mobile game, built with team Tafreeh, that won the Coders Cup '26 game dev competition (theme: Tiny World). Our real FAST Karachi campus floats in the sky as a tiny base: mine gold and elixir, upgrade the real buildings, then survive 90 seconds of skeletons in the arena to earn diamonds and forge better weapons.",
