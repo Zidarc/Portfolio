@@ -14,9 +14,9 @@ the crayon rendering is written from scratch in SVG.
 ## What's on the site
 
 ### The landing page
-About, Roles, Skills, Projects and Contact, each written in crayon handwriting the moment it scrolls into view.
+About, Roles, Hackathon wins, Skills, Projects and Contact, each written in crayon handwriting the moment it scrolls into view.
 
-- **Project boxes:** each of the 13 projects gets its own small animated scene (a galaxy, a stock ticker, a
+- **Project boxes:** each of the 14 projects gets its own small animated scene (a galaxy, a stock ticker, a
   pixel room…). A scene only moves while you're looking at it.
 - **Scribble mode:** press "scribble" and draw right over the page, with nine crayons, four sizes and an
   eraser.
@@ -160,7 +160,7 @@ docker run -p 8080:8080 --env-file .env.local portfolio   # http://localhost:808
 | `src/projects/` | the project boxes and their animated scenes |
 | `src/scribble/` | scribble mode and the sketchpad, including the AI client (`ai.ts`, `answers.ts`) |
 | `src/blog/`, `content/blog/` | the blog pages and posts |
-| `src/data/` | roles, projects, skills and links: one source for the page and the AI |
+| `src/data/` | roles, wins, projects, skills and links: one source for the page and the AI |
 | `server/` | the AI endpoint, its knowledge, the contact form, the blog build step, the Docker server |
 | `content/ai/` | what the AI knows: CV, about-me, rules, repo notes, fallback answers, embeddings |
 | `tests/` | the Playwright smoke tests |
