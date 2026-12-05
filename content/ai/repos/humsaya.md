@@ -4,7 +4,7 @@
 - GitHub description: Humsaya: ask in Urdu by voice, get the exact papers, fee and office for a Pakistani government task, and check your documents with a photo before you leave home.
 - Main language: TypeScript
 - Topics: ai-agent, cloud-run, devfest, fastapi, firestore, gemini, google-cloud, govtech, pakistan, python, react, tailwindcss, typescript, urdu, vertex-ai, voice-assistant
-- Live site: https://humsaya-680801698713.asia-south1.run.app
+- Live site: https://humsaya.onrender.com
 - Last pushed: 2026-12-04
 
 ## README

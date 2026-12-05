@@ -16,7 +16,7 @@ the crayon rendering is written from scratch in SVG.
 ### The landing page
 About, Roles, Hackathon wins, Skills, Projects and Contact, each written in crayon handwriting the moment it scrolls into view.
 
-- **Project boxes:** each of the 14 projects gets its own small animated scene (a galaxy, a stock ticker, a
+- **Project boxes:** each of the 15 projects gets its own small animated scene (a galaxy, a stock ticker, a
   pixel room…). A scene only moves while you're looking at it.
 - **Scribble mode:** press "scribble" and draw right over the page, with nine crayons, four sizes and an
   eraser.
