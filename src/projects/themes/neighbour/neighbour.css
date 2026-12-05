@@ -1,0 +1,491 @@
+/* Humsaya: the neighbour you ask before the NADRA queue, in Humsaya's own teal, night and marigold.
+ * All classes nb-. The scene is a 320 x 200 sheet; one sheet unit is --u, so HTML layers line up with the SVG. */
+
+.nb-scene {
+  container-type: size;
+  overflow: hidden;
+  background: #f3ede3;
+  --u: calc(100cqw / 320);
+  font-family: var(--font-hand);
+}
+
+.nb-art {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.nb-at {
+  position: absolute;
+  left: calc(var(--x) * var(--u));
+  top: calc(var(--y) * var(--u));
+  width: calc(var(--w) * var(--u));
+  height: calc(var(--h) * var(--u));
+}
+
+.nb-at svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* ---------- static art ---------- */
+
+.nb-line {
+  fill: none;
+  stroke: #1c2420;
+  stroke-width: 1;
+}
+
+.nb-house {
+  fill: #0f5c4d;
+  stroke: #0b3d35;
+  stroke-width: 1.2;
+}
+
+.nb-roof {
+  fill: #e8a317;
+  stroke: #8a5a00;
+  stroke-width: 1.2;
+}
+
+.nb-eye {
+  fill: #fbf7f0;
+  stroke: #0b3d35;
+  stroke-width: 0.6;
+}
+
+.nb-smile {
+  fill: none;
+  stroke: #fbf7f0;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.nb-card {
+  fill: #ffffff;
+  stroke: #56605a;
+  stroke-width: 0.9;
+}
+
+.nb-card-photo {
+  fill: #e4dccf;
+  stroke: #56605a;
+  stroke-width: 0.6;
+}
+
+.nb-card-line {
+  fill: none;
+  stroke: #c9bfae;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.nb-ring-track {
+  fill: none;
+  stroke: #134a41;
+  stroke-width: 3;
+}
+
+.nb-ring {
+  fill: none;
+  stroke: #f5b83d;
+  stroke-width: 3;
+}
+
+.nb-fee {
+  fill: #fcefd2;
+  stroke: #e8a317;
+  stroke-width: 0.6;
+}
+
+.nb-mic {
+  fill: none;
+  stroke: #1c2420;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+
+.nb-text {
+  fill: #1c2420;
+  font-size: 7px;
+}
+
+.nb-text--name {
+  fill: #0f5c4d;
+  font-size: 9px;
+  text-anchor: middle;
+  letter-spacing: 0.04em;
+}
+
+.nb-text--urdu {
+  fill: #56605a;
+  font-size: 6.5px;
+  text-anchor: middle;
+}
+
+.nb-text--stamp {
+  font-size: 5.6px;
+  text-anchor: middle;
+  letter-spacing: 0.06em;
+}
+
+.nb-text--eyebrow {
+  fill: #f5b83d;
+  font-size: 5.6px;
+}
+
+.nb-text--night {
+  fill: #fbf7f0;
+  font-size: 9px;
+}
+
+.nb-text--night-small {
+  fill: #b8d3cb;
+  font-size: 5.4px;
+}
+
+.nb-text--ring {
+  fill: #fbf7f0;
+  font-size: 6px;
+  text-anchor: middle;
+}
+
+.nb-text--fee {
+  fill: #8a5a00;
+  font-size: 6px;
+}
+
+.nb-text--row {
+  font-size: 6.4px;
+}
+
+.nb-text--small {
+  fill: #56605a;
+  font-size: 5.4px;
+}
+
+.nb-text--ask {
+  font-size: 6.6px;
+  text-anchor: middle;
+}
+
+.nb-text--answer {
+  fill: #0f5c4d;
+  font-size: 7.4px;
+  text-anchor: middle;
+}
+
+.nb-text--checked {
+  fill: #1d6b3f;
+  font-size: 6.2px;
+  text-anchor: middle;
+}
+
+.nb-text--have {
+  fill: #1d6b3f;
+  font-size: 6.2px;
+  text-anchor: middle;
+}
+
+/* ---------- the moving parts, at rest: answered and checked ---------- */
+
+.nb-pulse {
+  border: calc(1.2 * var(--u)) solid #f5b83d;
+  border-radius: 50%;
+  opacity: 0;
+}
+
+.nb-wave {
+  border-radius: calc(1.2 * var(--u));
+  background: #f5b83d;
+  opacity: 0;
+  transform-origin: center;
+}
+
+.nb-thinking,
+.nb-finder,
+.nb-flash {
+  opacity: 0;
+}
+
+.nb-flash {
+  border-radius: calc(2 * var(--u));
+  background: #ffffff;
+}
+
+/* ---------- live: one visit every 7 s ----------
+ * 0-18% listening, 14% the question, 22-36% thinking, 36% the answer, 46% and 56% the ticks,
+ * 64-82% the photo check, 92% reset */
+
+.nb-live .nb-pulse {
+  animation: nb-pulse 7s ease-out infinite both;
+}
+
+.nb-live .nb-wave {
+  animation: nb-wave 7s ease-in-out infinite both;
+}
+
+.nb-live .nb-wave--2 {
+  animation-delay: -6.85s;
+}
+
+.nb-live .nb-wave--3 {
+  animation-delay: -6.7s;
+}
+
+.nb-live .nb-ask {
+  transform-origin: 90% 100%;
+  animation: nb-ask 7s ease-out infinite both;
+}
+
+.nb-live .nb-thinking {
+  animation: nb-thinking 7s linear infinite both;
+}
+
+.nb-live .nb-answer {
+  transform-origin: 5% 100%;
+  animation: nb-answer 7s ease-out infinite both;
+}
+
+.nb-live .nb-tick {
+  animation: 7s ease-out infinite both;
+}
+
+.nb-live .nb-tick--1 {
+  animation-name: nb-tick-1;
+}
+
+.nb-live .nb-tick--2 {
+  animation-name: nb-tick-2;
+}
+
+.nb-live .nb-finder {
+  animation: nb-finder 7s ease-in-out infinite both;
+}
+
+.nb-live .nb-flash {
+  animation: nb-flash 7s linear infinite both;
+}
+
+.nb-live .nb-have {
+  transform-origin: 50% 50%;
+  animation: nb-have 7s ease-out infinite both;
+}
+
+/* two rings while the mic listens */
+@keyframes nb-pulse {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.7);
+  }
+  8% {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+  9% {
+    opacity: 0.9;
+    transform: scale(0.7);
+  }
+  17%,
+  100% {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+/* the voice bars bounce while listening, then rest */
+@keyframes nb-wave {
+  0% {
+    opacity: 1;
+    transform: scaleY(0.4);
+  }
+  3% {
+    transform: scaleY(1);
+  }
+  6% {
+    transform: scaleY(0.5);
+  }
+  9% {
+    transform: scaleY(0.9);
+  }
+  12% {
+    transform: scaleY(0.35);
+  }
+  15% {
+    opacity: 1;
+    transform: scaleY(0.8);
+  }
+  19%,
+  100% {
+    opacity: 0;
+    transform: scaleY(0.4);
+  }
+}
+
+@keyframes nb-ask {
+  0%,
+  12% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  16% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  19%,
+  92% {
+    opacity: 1;
+    transform: none;
+  }
+  98%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+@keyframes nb-thinking {
+  0%,
+  21% {
+    opacity: 0;
+  }
+  23%,
+  25% {
+    opacity: 1;
+  }
+  27%,
+  28% {
+    opacity: 0.35;
+  }
+  30%,
+  33% {
+    opacity: 1;
+  }
+  35%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes nb-answer {
+  0%,
+  35% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  39% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+  42%,
+  92% {
+    opacity: 1;
+    transform: none;
+  }
+  98%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+@keyframes nb-tick-1 {
+  0%,
+  45% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  48% {
+    opacity: 1;
+    transform: scale(1.4);
+  }
+  52%,
+  93% {
+    opacity: 1;
+    transform: none;
+  }
+  98%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes nb-tick-2 {
+  0%,
+  55% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  58% {
+    opacity: 1;
+    transform: scale(1.4);
+  }
+  62%,
+  93% {
+    opacity: 1;
+    transform: none;
+  }
+  98%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* the camera corners close in on the card */
+@keyframes nb-finder {
+  0%,
+  63% {
+    opacity: 0;
+    transform: scale(1.15);
+  }
+  68%,
+  74% {
+    opacity: 1;
+    transform: none;
+  }
+  78%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+@keyframes nb-flash {
+  0%,
+  72% {
+    opacity: 0;
+  }
+  73% {
+    opacity: 0.9;
+  }
+  77%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes nb-have {
+  0%,
+  76% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  80% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+  83%,
+  93% {
+    opacity: 1;
+    transform: none;
+  }
+  98%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}

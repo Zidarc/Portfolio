@@ -17,7 +17,8 @@ export type ProjectTheme =
   | 'mystery'
   | 'coast'
   | 'tanker'
-  | 'tiny-campus';
+  | 'tiny-campus'
+  | 'neighbour';
 
 export interface Project {
   id: string;
@@ -55,6 +56,18 @@ export const projects: Project[] = [
     repo: 'https://github.com/Zidarc/Ishara',
     stamp: 'in development',
     theme: 'vision',
+  },
+  {
+    id: 'humsaya',
+    name: 'Humsaya',
+    tagline: 'DevFest Pakistan 2026 Buildathon: ask in Urdu, by voice, before the NADRA queue',
+    description:
+      "An AI agent, built with a team of four for the DevFest Pakistan 2026 'Agents of Change' buildathon. Ask in Urdu by voice and it works out your government task (CNIC, B-form, passport), builds a checklist with the exact papers and fee, checks photos of your documents and finds the nearest offices open now. A second agent fact-checks every reply against a hand-checked knowledge base.",
+    stack: ['Gemini', 'Vertex AI', 'Python', 'FastAPI', 'Firestore', 'React', 'TypeScript', 'Tailwind', 'Cloud Run'],
+    repo: 'https://github.com/Zidarc/Humsaya',
+    live: 'https://humsaya.onrender.com',
+    shot: '/projects/humsaya.jpg',
+    theme: 'neighbour',
   },
   {
     id: 'tankernow',
