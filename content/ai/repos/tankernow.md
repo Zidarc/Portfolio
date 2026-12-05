@@ -91,3 +91,7 @@ All data in the prototype is fake: no real payments, logins, GPS or supplier con
 ## How we worked
 
 A one-day Google Design Sprint, compressed into **Understand → Define → Spec → Build → Test**, with a mentor gate after each stage. We used FigJam for the board, AI tools to turn the board into specs and code, and Vercel for the live link.
+
+## License
+
+[MIT](LICENSE): free to use, copy and change, as long as the copyright notice stays.
