@@ -10,7 +10,7 @@ export interface Win {
 
 export const wins: Win[] = [
   {
-    place: '1st place',
+    place: 'Winner',
     event: 'Buildathon 02 (Designers), Road to DevFest Karachi',
     when: 'Nov 2026',
     project: 'tankernow',
