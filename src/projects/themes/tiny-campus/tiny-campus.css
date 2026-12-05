@@ -1,0 +1,279 @@
+/* Bone Dash: a tiny FAST campus floating in the sky, and a knight dashing through skeletons. All classes tc-.
+ * The scene is a 320 x 200 sheet; one sheet unit is --u, so HTML layers line up with the SVG. */
+
+.tc-scene {
+  container-type: size;
+  overflow: hidden;
+  background: #cfe8f3;
+  --u: calc(100cqw / 320);
+  font-family: var(--font-hand);
+}
+
+.tc-art {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.tc-at {
+  position: absolute;
+  left: calc(var(--x) * var(--u));
+  top: calc(var(--y) * var(--u));
+  width: calc(var(--w) * var(--u));
+  height: calc(var(--h) * var(--u));
+}
+
+.tc-at svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* ---------- static art ---------- */
+
+.tc-cloud {
+  fill: #fbf7ee;
+  stroke: #9fbfcc;
+  stroke-width: 0.8;
+}
+
+.tc-grass {
+  fill: #8cc66d;
+  stroke: #2b2a28;
+  stroke-width: 1;
+}
+
+.tc-dirt {
+  fill: #a8794c;
+  stroke: #2b2a28;
+  stroke-width: 0.8;
+}
+
+.tc-rock {
+  fill: #8a7d6e;
+  stroke: #2b2a28;
+  stroke-width: 1;
+}
+
+.tc-court {
+  fill: #5fa14d;
+  stroke: #f4ecd8;
+  stroke-width: 1;
+}
+
+.tc-court-line {
+  fill: none;
+  stroke: #f4ecd8;
+  stroke-width: 0.8;
+}
+
+.tc-block path,
+.tc-mine path {
+  stroke: #2b2a28;
+  stroke-width: 0.8;
+}
+
+.tc-block .tc-face--left {
+  fill: #e9e1cf;
+}
+
+.tc-block .tc-face--right {
+  fill: #cfc4ab;
+}
+
+.tc-block .tc-face--top {
+  fill: #9aa0a8;
+}
+
+.tc-mine .tc-face--left {
+  fill: #8a5a32;
+}
+
+.tc-mine .tc-face--right {
+  fill: #6e4526;
+}
+
+.tc-mine .tc-face--top {
+  fill: #3a2a1c;
+}
+
+.tc-pole {
+  stroke: #2b2a28;
+  stroke-width: 0.8;
+}
+
+.tc-bone-outline {
+  fill: none;
+  stroke: #2b2a28;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.tc-bone {
+  fill: none;
+  stroke: #f4f1e8;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+
+.tc-text {
+  fill: #2b2a28;
+  font-size: 8px;
+}
+
+.tc-text--title {
+  fill: #2f7d4f;
+  font-size: 15px;
+  letter-spacing: 0.03em;
+}
+
+.tc-text--small {
+  fill: #4f6a74;
+  font-size: 6.4px;
+}
+
+.tc-text--label {
+  fill: #6b6458;
+  font-size: 6px;
+}
+
+.tc-text--medal {
+  fill: #5b3a14;
+  font-size: 10px;
+  text-anchor: middle;
+}
+
+.tc-text--medal-small {
+  fill: #5b3a14;
+  font-size: 4.4px;
+  text-anchor: middle;
+}
+
+/* ---------- the moving parts, at rest: the knight faces the skeletons ---------- */
+
+.tc-skeleton {
+  transform-origin: bottom;
+}
+
+.tc-diamond,
+.tc-coin {
+  opacity: 0;
+}
+
+/* ---------- live: one dash every 5 s ----------
+ * 0-20% the knight waits, 20-36% the dash (linear, so it reaches each skeleton on time), smashes at
+ * about 25%, 30% and 35%, 72-82% the knight resets, 85-95% the skeletons climb back up */
+
+.tc-live .tc-island {
+  animation: tc-bob 4s ease-in-out infinite alternate;
+}
+
+.tc-live .tc-coin {
+  animation: tc-coin 2.2s ease-out infinite;
+}
+
+.tc-live .tc-knight {
+  animation: tc-dash 5s linear infinite both;
+}
+
+.tc-live .tc-skeleton {
+  animation: tc-smash 5s ease-out infinite both;
+  animation-delay: calc(var(--i) * 0.24s);
+}
+
+.tc-live .tc-diamond {
+  animation: tc-gem 5s ease-out infinite both;
+  animation-delay: calc(var(--i) * 0.24s);
+}
+
+@keyframes tc-bob {
+  to {
+    transform: translateY(calc(-4 * var(--u)));
+  }
+}
+
+@keyframes tc-coin {
+  0% {
+    opacity: 0;
+    transform: none;
+  }
+  15% {
+    opacity: 1;
+  }
+  80%,
+  100% {
+    opacity: 0;
+    transform: translateY(calc(-14 * var(--u)));
+  }
+}
+
+@keyframes tc-dash {
+  0%,
+  20% {
+    transform: none;
+    opacity: 1;
+  }
+  36%,
+  72% {
+    transform: translateX(calc(var(--dash) * var(--u)));
+    opacity: 1;
+  }
+  76% {
+    transform: translateX(calc(var(--dash) * var(--u)));
+    opacity: 0;
+  }
+  77% {
+    transform: none;
+    opacity: 0;
+  }
+  82%,
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes tc-smash {
+  0%,
+  25% {
+    opacity: 1;
+    transform: none;
+  }
+  29% {
+    opacity: 0;
+    transform: translate(calc(6 * var(--u)), calc(-8 * var(--u))) rotate(70deg) scale(0.6);
+  }
+  84% {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+  85% {
+    opacity: 1;
+    transform: scaleY(0);
+  }
+  92%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tc-gem {
+  0%,
+  25% {
+    opacity: 0;
+    transform: none;
+  }
+  28% {
+    opacity: 1;
+    transform: translateY(calc(-6 * var(--u)));
+  }
+  42%,
+  100% {
+    opacity: 0;
+    transform: translateY(calc(-16 * var(--u)));
+  }
+}
