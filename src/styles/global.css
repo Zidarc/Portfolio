@@ -66,8 +66,9 @@ a {
   color: inherit;
 }
 
-/* sections land below the fixed header when jumped to */
-section[id] {
+/* sections and project boxes land below the fixed header when jumped to */
+section[id],
+article[id] {
   scroll-margin-top: 72px;
 }
 

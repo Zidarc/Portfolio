@@ -63,6 +63,7 @@ export function ProjectCard({ project, forceActive = false }: ProjectCardProps) 
   return (
     <article
       ref={ref}
+      id={`box-${project.id}`}
       className={`project-card ${active ? 'is-active' : ''}`}
       style={{ '--accent-day': accent, '--accent-night': chalk } as CSSProperties}
       aria-labelledby={titleId}
