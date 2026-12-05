@@ -19,7 +19,7 @@ export const wins: Win[] = [
   {
     place: 'Winner',
     event: "Coders Cup '26: Game Dev",
-    when: '2026',
+    when: 'Nov 2026',
     project: 'tiny-fast',
     colour: 'green',
   },
