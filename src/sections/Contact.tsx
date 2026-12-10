@@ -3,7 +3,7 @@ import { CrayonDoodle } from '../crayon/CrayonDoodle.tsx';
 import { CrayonShape } from '../crayon/CrayonShape.tsx';
 import { MarginDoodles } from '../components/MarginDoodles.tsx';
 import { SectionHeading } from '../components/SectionHeading.tsx';
-import { GITHUB_URL, INSTAGRAM_URL, LINKEDIN_URL, RESUME_URL } from '../data/links.ts';
+import { GITHUB_URL, INSTAGRAM_URL, KAGGLE_URL, LINKEDIN_URL, RESUME_URL } from '../data/links.ts';
 import {
   LIMITS,
   validateContact,
@@ -18,6 +18,7 @@ const SOCIALS = [
   { label: 'Résumé', href: RESUME_URL, colour: 'orange' },
   { label: 'GitHub', href: GITHUB_URL, colour: 'graphite' },
   { label: 'LinkedIn', href: LINKEDIN_URL, colour: 'blue' },
+  { label: 'Kaggle', href: KAGGLE_URL, colour: 'green' },
   { label: 'Instagram', href: INSTAGRAM_URL, colour: 'red' },
 ];
 

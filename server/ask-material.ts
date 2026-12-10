@@ -14,7 +14,7 @@
  */
 import { readdir, readFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
-import { GITHUB_URL, LINKEDIN_URL, RESUME_URL } from '../src/data/links.ts';
+import { GITHUB_URL, KAGGLE_URL, LINKEDIN_URL, RESUME_URL } from '../src/data/links.ts';
 import { projects } from '../src/data/projects.ts';
 import { roles } from '../src/data/roles.ts';
 import { skillGroups } from '../src/data/skills.ts';
@@ -95,6 +95,7 @@ function siteFacts(): string {
     '### Links',
     `- GitHub: ${GITHUB_URL}`,
     `- LinkedIn: ${LINKEDIN_URL}`,
+    `- Kaggle: ${KAGGLE_URL}`,
     `- Résumé: ${RESUME_URL}`,
     "- Blog: /blog on this site (Ali's posts)",
     "- Contact: the contact form at the bottom of this site (/#contact)",

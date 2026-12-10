@@ -2,7 +2,7 @@
 
 <!-- From the résumé PDF linked on the site (src/data/links.ts). Phone number and email left out on purpose. -->
 
-**Ali Hussain**, aspiring backend/systems engineer, Karachi, Pakistan. GitHub: github.com/Zidarc
+**Ali Hussain**, aspiring backend/systems engineer, Karachi, Pakistan. GitHub: github.com/Zidarc · Kaggle: kaggle.com/zodarcli
 
 ## Education
 
