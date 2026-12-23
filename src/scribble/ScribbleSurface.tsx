@@ -68,21 +68,19 @@ const AnswerView = memo(function AnswerView({ note }: { note: Note }) {
       freshAnswers.delete(note.id);
       return;
     }
-    const written = [...ref.current!.children].flatMap((stroke, i) =>
-      [...stroke.children].map((path) =>
-        path.animate(
-          // a dash as long as the line slides in (pathLength is 1); hidden until then, or its round end shows as a dot
-          [
-            { strokeDasharray: '1 2', strokeDashoffset: 1, visibility: 'hidden' },
-            { strokeDasharray: '1 2', strokeDashoffset: 0, visibility: 'visible' },
-          ],
-          {
-            delay: plan.strokes[i]!.delay,
-            duration: plan.strokes[i]!.duration,
-            easing: 'cubic-bezier(0.4, 0.05, 0.55, 0.95)',
-            fill: 'backwards',
-          },
-        ),
+    const written = [...ref.current!.children].map((stroke, i) =>
+      stroke.animate(
+        // a dash as long as the line slides in (pathLength is 1); hidden until then, or its round end shows as a dot
+        [
+          { strokeDasharray: '1 2', strokeDashoffset: 1, visibility: 'hidden' },
+          { strokeDasharray: '1 2', strokeDashoffset: 0, visibility: 'visible' },
+        ],
+        {
+          delay: plan.strokes[i]!.delay,
+          duration: plan.strokes[i]!.duration,
+          easing: 'cubic-bezier(0.4, 0.05, 0.55, 0.95)',
+          fill: 'backwards',
+        },
       ),
     );
     written

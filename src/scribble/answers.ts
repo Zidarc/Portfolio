@@ -88,7 +88,6 @@ export interface AnswerHand {
   plan: CrayonPlan;
   /** World units per plan unit. */
   scale: number;
-  seed: number;
 }
 
 const cache = new Map<string, AnswerHand>();
@@ -107,7 +106,7 @@ export function answerHand(note: { id: string; t: string }): AnswerHand {
     s.duration = Math.max(20, s.duration / speedUp);
   }
   plan.totalDuration /= speedUp;
-  hand = { plan, scale: k, seed };
+  hand = { plan, scale: k };
   if (cache.size > 200) cache.clear();
   cache.set(key, hand);
   return hand;
