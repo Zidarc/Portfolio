@@ -84,6 +84,18 @@ article[id] {
   border: 0;
 }
 
+/* titles are only drawn as you scroll to them, so on paper they're plain text */
+@media print {
+  :is(h2, h3) > .crayon {
+    display: none;
+  }
+
+  :is(h2, h3) > .sr-only {
+    all: unset;
+    font-size: 1.8rem;
+  }
+}
+
 /* hand-drawn tag (skills, project stacks); lopsided corner radii make each look traced by hand */
 .chip {
   padding: 0.15rem 0.7rem;

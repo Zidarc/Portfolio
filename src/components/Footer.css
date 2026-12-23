@@ -40,8 +40,8 @@
   left: auto;
 }
 
-/* on a phone that button would sit on the last line instead */
-@media (max-width: 600px) {
+/* on a narrow screen that button would sit on the last line instead */
+@media (max-width: 820px) {
   .footer {
     padding-bottom: 6rem;
   }

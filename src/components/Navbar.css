@@ -40,8 +40,9 @@
   /* room for each arrow to sit in front of its label */
   gap: clamp(2.6rem, 3.6vw, 2.9rem);
   margin: 0;
-  /* and for the first one's, so Home's arrow doesn't run into the logo (arrow 34px + 6px) */
-  padding: 0 0 0 40px;
+  /* and for the first one's, so Home's arrow doesn't run into the logo (arrow 34px + 6px); the tools after the
+     last one are set apart about as far as the links are from each other */
+  padding: 0 1.5rem 0 40px;
   list-style: none;
 }
 
@@ -71,8 +72,6 @@
   display: flex;
   align-items: center;
   gap: 0.25rem;
-  /* set apart from the links about as far as they are from each other */
-  margin-left: 1.5rem;
 }
 
 .nav__sketchpad {
