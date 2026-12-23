@@ -8,7 +8,7 @@ import { useInView } from '../hooks/useInView.ts';
 import { useMediaQuery } from '../hooks/useMediaQuery.ts';
 import { PlaceholderScene } from './PlaceholderScene.tsx';
 import { themeMeta, themeScene } from './registry.ts';
-import { useWarm } from './warmup.ts';
+import { idle, useWarm } from './warmup.ts';
 import './ProjectCard.css';
 
 interface ProjectCardProps {
@@ -18,6 +18,18 @@ interface ProjectCardProps {
 }
 
 const NO_ELEMENT: RefObject<HTMLElement | null> = { current: null };
+
+/**
+ * Sits next to a scene, so its effect runs once the (lazily loaded) scene is really in the page. The browser skips
+ * a far-off scene, which also puts off laying it out until it comes near, and doing that then (hundreds of shapes,
+ * lettering in its own font) froze the page mid-scroll. Asking for its size gets it done in an idle moment instead.
+ */
+function LayOutEarly({ card }: { card: RefObject<HTMLElement | null> }) {
+  useEffect(() => {
+    idle(() => card.current?.querySelector('.project-card__scene > *')?.getBoundingClientRect());
+  }, [card]);
+  return null;
+}
 
 /** One crayon box per project: a themed scene on top, the write-up underneath. */
 export function ProjectCard({ project, forceActive = false }: ProjectCardProps) {
@@ -82,6 +94,7 @@ export function ProjectCard({ project, forceActive = false }: ProjectCardProps) 
         {(nearby || warm) && (
           <Suspense fallback={null}>
             <Scene project={project} active={active} visible={active} reducedMotion={reducedMotion} />
+            <LayOutEarly card={ref} />
           </Suspense>
         )}
         {project.stamp && <span className="project-card__stamp">{project.stamp}</span>}

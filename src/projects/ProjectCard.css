@@ -42,7 +42,9 @@ li > .project-card.is-active {
   aspect-ratio: 16 / 10;
   overflow: hidden;
   isolation: isolate;
-  contain: layout paint;
+  /* The browser skips drawing a scene that's far off screen. Only the scene, not the whole box: its size is
+     known from the ratio above, so the page keeps its real height and links to sections land where they should. */
+  content-visibility: auto;
   border-radius: 6px 10px 7px 12px;
   background: var(--paper-shade);
 }

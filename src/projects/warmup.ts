@@ -12,8 +12,11 @@ const queue: string[] = [];
 const ready = new Set<string>();
 let started = false;
 
+/** Building the scenes waits this long for their fonts, at most. */
+const FONT_WAIT_MS = 3000;
+
 // Safari has no requestIdleCallback
-const idle = (fn: () => void) =>
+export const idle = (fn: () => void) =>
   typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 150);
 
 const nextIdle = () => new Promise<void>((resolve) => idle(resolve));
@@ -24,10 +27,11 @@ async function warm() {
     await load().catch(() => {}); // a failed chunk just loads again when its box scrolls in
   }
   // the fonts those scenes brought with them: laying out text whose web font hadn't loaded yet was the
-  // biggest part of the freeze when Projects scrolled in (not awaited, so a slow network holds nothing up)
+  // biggest part of the freeze when Projects scrolled in (waited for, but not long on a slow network)
   await nextIdle();
   if ('fonts' in document) {
-    for (const font of document.fonts) if (font.status === 'unloaded') font.load().catch(() => {});
+    const loads = [...document.fonts].filter((font) => font.status === 'unloaded').map((font) => font.load());
+    await Promise.race([Promise.allSettled(loads), new Promise((resolve) => setTimeout(resolve, FONT_WAIT_MS))]);
   }
   // then build the boxes' scenes, top to bottom, one per idle slot
   for (let id = queue.shift(); id !== undefined; id = queue.shift()) {
