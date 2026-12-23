@@ -8,10 +8,11 @@
 
 .hero__inner {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  gap: clamp(2.5rem, 6vw, 6rem);
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: clamp(2.5rem, 4vw, 4rem);
   align-items: center;
-  width: min(var(--max-width), 100%);
+  /* the same column as the menu above it and the sections below */
+  width: min(var(--max-width) - 2 * var(--gutter), 100%);
 }
 
 /* ---------- words ---------- */
@@ -179,7 +180,9 @@
   top: calc(100% + 1.4rem);
   left: -8%;
   width: max-content;
-  max-width: min(28rem, 92vw);
+  /* on a narrower screen it takes two lines rather than running off the page */
+  max-width: min(28rem, 116%);
+  text-wrap: balance;
   color: var(--ink-soft);
   font-size: 1.1rem;
   line-height: 1.35;

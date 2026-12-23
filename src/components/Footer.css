@@ -31,10 +31,18 @@
 
 .footer .margin-doodle--left {
   right: auto;
-  left: max(4%, var(--gutter));
+  left: max(11%, var(--gutter));
 }
 
+/* (clear of the scribble button in the corner) */
 .footer .margin-doodle--right {
-  right: max(4%, var(--gutter));
+  right: max(11%, var(--gutter));
   left: auto;
+}
+
+/* on a phone that button would sit on the last line instead */
+@media (max-width: 600px) {
+  .footer {
+    padding-bottom: 6rem;
+  }
 }

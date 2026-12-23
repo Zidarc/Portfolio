@@ -55,15 +55,16 @@ li > .project-card.is-active {
 }
 
 /* scenes fill the window */
-.project-card__scene > :not(.project-card__stamp) {
+.project-card__scene > * {
   position: absolute;
   inset: 0;
 }
 
+/* stamped across the edge of the box, so it hides less of the scene */
 .project-card__stamp {
   position: absolute;
-  top: 12px;
-  right: -6px;
+  top: 24px;
+  right: -10px;
   z-index: 2;
   padding: 0.15rem 0.9rem;
   border: 3px solid var(--crayon-red);

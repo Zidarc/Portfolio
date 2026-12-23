@@ -95,8 +95,8 @@ export function ProjectCard({ project, forceActive = false }: ProjectCardProps) 
             <LayOutEarly card={ref} />
           </Suspense>
         )}
-        {project.stamp && <span className="project-card__stamp">{project.stamp}</span>}
       </div>
+      {project.stamp && <span className="project-card__stamp">{project.stamp}</span>}
 
       <div className="project-card__body">
         <h3 id={titleId} className="project-card__title">

@@ -147,9 +147,12 @@ const rings: DoodleFn = (rng, m) => {
     const t = (i / n) * turns; // turns completed so far
     const a = from - t * Math.PI * 2; // anticlockwise
     // spirals outward ~9 units a turn so the loops sit apart, wandering in and out as it goes
-    // (kept ≥ 110 so even with the centre drifting it never crosses into the photo)
-    const r = Math.max(110, 110 + t * 9 + radiusDrift(t * 1.6) * 6 * m);
-    return p(centreDriftX(t * 0.8) * 4 * m + Math.cos(a) * r * squashX, centreDriftY(t * 0.8) * 4 * m + Math.sin(a) * r * squashY);
+    const r = 110 + t * 9 + radiusDrift(t * 1.6) * 6 * m;
+    const x = centreDriftX(t * 0.8) * 4 * m + Math.cos(a) * r * squashX;
+    const y = centreDriftY(t * 0.8) * 4 * m + Math.sin(a) * r * squashY;
+    // wherever that ends up, the crayon goes round the photo, not over it
+    const out = Math.max(1, 112 / Math.hypot(x, y));
+    return p(x * out, y * out);
   });
   return [{ pts, colour: crayon('blue') }];
 };
@@ -369,8 +372,8 @@ export type DoodleName = keyof typeof DOODLES;
 
 const FRAMES: Partial<Record<DoodleName, Frame>> = { rings: RINGS_FRAME };
 
-/** Long lines where even a few degrees of tilt turns into a slope across the screen. */
-const NO_TILT: ReadonlySet<DoodleName> = new Set(['underline']);
+/** Drawn at the planned size and angle: a few degrees turn a long line into a slope, and the rings fit round a photo. */
+const EXACT: ReadonlySet<DoodleName> = new Set(['underline', 'rings']);
 
 export interface DoodleOptions extends CrayonStyle {
   seed: number;
@@ -385,7 +388,7 @@ export function doodleLines(name: DoodleName, seed: number, messiness = 0.6): Po
 export function planDoodle(name: DoodleName, opts: DoodleOptions): CrayonPlan {
   const m = opts.messiness;
   const rng = createRng(opts.seed);
-  const tilt = NO_TILT.has(name) ? 0 : (gauss(rng) * 4 * m * Math.PI) / 180;
+  const tilt = EXACT.has(name) ? 0 : (gauss(rng) * 4 * m * Math.PI) / 180;
   const cos = Math.cos(tilt);
   const sin = Math.sin(tilt);
 
@@ -393,7 +396,7 @@ export function planDoodle(name: DoodleName, opts: DoodleOptions): CrayonPlan {
     // each part comes out a slightly different size than planned
     const cx = s.pts.reduce((a, q) => a + q.x, 0) / s.pts.length;
     const cy = s.pts.reduce((a, q) => a + q.y, 0) / s.pts.length;
-    const k = NO_TILT.has(name) ? 1 : 1 + gauss(rng) * 0.05 * m;
+    const k = EXACT.has(name) ? 1 : 1 + gauss(rng) * 0.05 * m;
     const pts = s.pts.map((q) => {
       const x = cx + (q.x - cx) * k;
       const y = cy + (q.y - cy) * k;
