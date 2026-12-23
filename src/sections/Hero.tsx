@@ -70,7 +70,7 @@ export function Hero() {
     setRun((r) => r + 1);
   };
 
-  const common = { instant, texture: true };
+  const common = { instant };
   const named = shown >= SPARKLE;
 
   return (

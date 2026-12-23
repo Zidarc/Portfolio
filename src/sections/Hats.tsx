@@ -1,22 +1,21 @@
-import { useRef, type CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import { CrayonDoodle } from '../crayon/CrayonDoodle.tsx';
 import { CrayonShape } from '../crayon/CrayonShape.tsx';
 import { MarginDoodles } from '../components/MarginDoodles.tsx';
 import { SectionHeading } from '../components/SectionHeading.tsx';
 import { roles, type Role } from '../data/roles.ts';
-import { useInView } from '../hooks/useInView.ts';
 import './Hats.css';
 
 const current = roles.filter((r) => !r.end);
 const earlier = roles.filter((r) => r.end);
 
 function RoleCards({ list }: { list: Role[] }) {
-  return list.map((role) => {
+  return list.map((role, i) => {
     const colour = `var(--crayon-${role.colour})`;
     const style = { '--card-colour': colour, '--card-ink': `var(--ink-${role.colour})` } as CSSProperties;
     return (
       <li key={role.title + role.org} className="hat-card" style={style}>
-        <CrayonShape shape="box" instant color={colour} />
+        <CrayonShape shape="box" delay={(i % 3) * 200} tempo={1.6} color={colour} />
         <span className="hat-card__dates">
           {role.start} – {role.end ?? <span className="hat-card__now">now</span>}
         </span>
@@ -37,18 +36,15 @@ function RoleCards({ list }: { list: Role[] }) {
 }
 
 export function Hats() {
-  const icpcRef = useRef<HTMLDivElement>(null);
-  const icpcInView = useInView(icpcRef);
-
   return (
     <section id="roles" className="section hats" aria-labelledby="roles-heading">
       <MarginDoodles set="roles" />
       <SectionHeading id="roles-heading" text="Hats I wear" color="var(--crayon-red)" />
       <p className="hats__intro">The societies and teams I'm part of.</p>
 
-      <div ref={icpcRef} className="hats__icpc">
+      <div className="hats__icpc">
         <span className="hats__icpc-star" aria-hidden="true">
-          <CrayonDoodle name="sparkle" decorative play={icpcInView} tempo={1.8} color="var(--crayon-yellow)" />
+          <CrayonDoodle name="sparkle" decorative tempo={1.8} color="var(--crayon-yellow)" />
         </span>
         <p>
           <strong>ICPC 2026:</strong> ranked 37th and qualified for the regional onsite round.

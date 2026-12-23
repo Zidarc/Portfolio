@@ -1,14 +1,14 @@
 import { Suspense, useEffect, useRef, useState, type CSSProperties, type FocusEvent, type RefObject } from 'react';
 import { CrayonShape } from '../crayon/CrayonShape.tsx';
 import { CrayonText } from '../crayon/CrayonText.tsx';
-import { whenScrollSettles } from '../crayon/scrollIdle.ts';
 import { usePrefersReducedMotion } from '../crayon/usePrefersReducedMotion.ts';
 import type { Project } from '../data/projects.ts';
 import { useInView } from '../hooks/useInView.ts';
 import { useMediaQuery } from '../hooks/useMediaQuery.ts';
+import { idle, whenScrollSettles } from '../idle.ts';
 import { PlaceholderScene } from './PlaceholderScene.tsx';
 import { themeMeta, themeScene } from './registry.ts';
-import { idle, useWarm } from './warmup.ts';
+import { useWarm } from './warmup.ts';
 import './ProjectCard.css';
 
 interface ProjectCardProps {
@@ -25,9 +25,7 @@ const NO_ELEMENT: RefObject<HTMLElement | null> = { current: null };
  * lettering in its own font) froze the page mid-scroll. Asking for its size gets it done in an idle moment instead.
  */
 function LayOutEarly({ card }: { card: RefObject<HTMLElement | null> }) {
-  useEffect(() => {
-    idle(() => card.current?.querySelector('.project-card__scene > *')?.getBoundingClientRect());
-  }, [card]);
+  useEffect(() => idle(() => card.current?.querySelector('.project-card__scene > *')?.getBoundingClientRect()), [card]);
   return null;
 }
 
@@ -84,7 +82,7 @@ export function ProjectCard({ project, forceActive = false }: ProjectCardProps) 
       onFocus={() => setFocused(true)}
       onBlur={onBlur}
     >
-      <CrayonShape shape="box" instant color="var(--accent)" />
+      <CrayonShape shape="box" tempo={1.6} color="var(--accent)" />
 
       <div
         className={`project-card__scene ${active ? '' : 'is-asleep'}`}
@@ -103,8 +101,7 @@ export function ProjectCard({ project, forceActive = false }: ProjectCardProps) 
       <div className="project-card__body">
         <h3 id={titleId} className="project-card__title">
           <span className="sr-only">{project.name}</span>
-          {/* box and name are already drawn: twelve cards drawing in was a lot of work for little */}
-          <CrayonText text={project.name} decorative instant capHeight={narrow ? 22 : 28} color="var(--accent)" />
+          <CrayonText text={project.name} decorative tempo={4} capHeight={narrow ? 22 : 28} color="var(--accent)" />
         </h3>
         <p className="project-card__tagline">{project.tagline}</p>
         <p className="project-card__description">{project.description}</p>

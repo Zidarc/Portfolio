@@ -260,7 +260,7 @@
   background: none;
 }
 
-.sketchpad__theme svg {
+.sketchpad__theme .crayon {
   width: 28px;
 }
 
@@ -430,7 +430,7 @@
   height: 38px;
 }
 
-.sketchpad__thinking-doodle svg {
+.sketchpad__thinking-doodle .crayon {
   width: 100%;
   height: 100%;
 }

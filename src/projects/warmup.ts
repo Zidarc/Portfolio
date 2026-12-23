@@ -1,4 +1,5 @@
 import { startTransition, useEffect, useState } from 'react';
+import { idle } from '../idle.ts';
 import { sceneLoaders } from './registry.ts';
 
 /**
@@ -14,10 +15,6 @@ let started = false;
 
 /** Building the scenes waits this long for their fonts, at most. */
 const FONT_WAIT_MS = 3000;
-
-// Safari has no requestIdleCallback
-export const idle = (fn: () => void) =>
-  typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 150);
 
 const nextIdle = () => new Promise<void>((resolve) => idle(resolve));
 

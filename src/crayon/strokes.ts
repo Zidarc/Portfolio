@@ -1,4 +1,4 @@
-import { gauss, range, type Rng } from './random.ts';
+import { createNoise1D, gauss, range, type Rng } from './random.ts';
 import { extendEnds, polylineLength, resample, type Point } from './geometry.ts';
 
 /** Internal unit: a letter's cap height (and 1/100 of a doodle's design box). */
@@ -9,25 +9,18 @@ export interface RawStroke {
   pts: Point[];
   /** Pause before this stroke starts, in ms at speed 1. */
   pause: number;
-  /** Overrides the drawing colour for this stroke (a kid switching crayons). */
+  /** This stroke's own crayon, as a CSS variable ("--crayon-red"), instead of the drawing's colour. */
   colour?: string;
-}
-
-export interface PlannedPass {
-  d: string;
-  width: number;
-  opacity: number;
 }
 
 export interface PlannedStroke {
   /**
-   * Centre line as flat x, y pairs; its crayon passes are built from it off the main thread (see passes.ts).
+   * Centre line as flat x, y pairs; the wax is laid along it off the main thread (see wax.ts).
    * A typed array, because sending it to the worker is then a plain copy instead of a slow clone.
    */
   line: Float32Array;
-  /** Width of the main pass. */
   width: number;
-  /** Seeds the wobble of the passes. */
+  /** Seeds the stroke's wobble and texture. */
   seed: number;
   /** ms from the start of drawing. */
   delay: number;
@@ -37,20 +30,20 @@ export interface PlannedStroke {
 
 export interface CrayonPlan {
   strokes: PlannedStroke[];
-  viewBox: string;
+  /** The part of the paper it covers: its top left corner and size. */
+  x: number;
+  y: number;
   width: number;
   height: number;
   totalDuration: number;
-  /** Main line width in viewBox units (the texture filter adapts to it). */
-  lineWidth: number;
   messiness: number;
-  /** Exact on-screen px per unit, if known: edge lines too thin to see are then left out. */
+  /** Exact on-screen px per unit, if known. */
   pxPerUnit?: number;
 }
 
 /**
  * How far apart (in units) to put the points that carry the wobble: about one per 3 screen px, never closer
- * than 4 units. Small drawings don't need more; every point is path data to build, parse, lay out and paint.
+ * than 4 units. Small drawings don't need more, and every point is more work.
  */
 export const pointSpacing = (pxPerUnit = 1) => Math.min(12, Math.max(4, 3 / pxPerUnit));
 
@@ -62,7 +55,14 @@ export function handDrawn(pts: Point[], m: number, rng: Rng, spacing = 4): Point
   return resample(extendEnds(shifted, range(rng, -0.02, 0.05) * m * CAP, range(rng, -0.03, 0.07) * m * CAP), spacing);
 }
 
-/** A fixed viewBox, for drawings that must line up with something else (e.g. rings around a photo). */
+/** How far a hand drifts sideways off its clean line, `s` units along it: never more than 2.3m units. */
+export function handDrift(rng: Rng, m: number): (s: number) => number {
+  const wobble = createNoise1D(rng);
+  const jitter = createNoise1D(rng);
+  return (s) => (wobble(s / 45) * 1.8 + jitter(s / 12) * 0.5) * m;
+}
+
+/** A fixed piece of paper, for drawings that must line up with something else (e.g. rings around a photo). */
 export interface Frame {
   x: number;
   y: number;
@@ -71,9 +71,8 @@ export interface Frame {
 }
 
 /**
- * Lays out hand-made centre lines with timing and works out the drawing's size. Turning them into crayon
- * passes is the expensive part, and happens in a worker (passes.ts).
- * `pxPerUnit`: the drawing's exact on-screen scale, if known, so edge lines too thin to see can be dropped.
+ * Lays out hand-made centre lines with timing and works out the drawing's size. Laying the wax along them is
+ * the expensive part, and happens in a worker (wax.ts).
  */
 export function finishPlan(
   raw: RawStroke[],
@@ -107,19 +106,10 @@ export function finishPlan(
   });
 
   const b = bounds(allPts);
-  // room for the line's width, plus how far the passes can wander off the centre line (see crayonPasses)
+  // room for the line's width, plus how far the hand can drift off its line (see handDrift)
   const pad = W * 1.9 + 2.3 * m;
-  const vb = frame ?? { x: b.minX - pad, y: b.minY - pad, w: b.maxX - b.minX + pad * 2, h: b.maxY - b.minY + pad * 2 };
-  return {
-    strokes,
-    viewBox: [vb.x, vb.y, vb.w, vb.h].map(round).join(' '),
-    width: vb.w,
-    height: vb.h,
-    totalDuration: t,
-    lineWidth: W,
-    messiness: m,
-    pxPerUnit,
-  };
+  const { x, y, w, h } = frame ?? { x: b.minX - pad, y: b.minY - pad, w: b.maxX - b.minX + pad * 2, h: b.maxY - b.minY + pad * 2 };
+  return { strokes, x, y, width: w, height: h, totalDuration: t, messiness: m, pxPerUnit };
 }
 
 export function bounds(pts: Point[]) {
@@ -135,5 +125,3 @@ export function bounds(pts: Point[]) {
   }
   return pts.length ? { minX, minY, maxX, maxY } : { minX: 0, minY: 0, maxX: 0, maxY: 0 };
 }
-
-const round = (n: number) => Math.round(n * 10) / 10;

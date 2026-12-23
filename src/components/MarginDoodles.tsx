@@ -1,7 +1,6 @@
-import { useRef, type CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import { CrayonDoodle } from '../crayon/CrayonDoodle.tsx';
 import type { DoodleName } from '../crayon/doodles.ts';
-import { useInView } from '../hooks/useInView.ts';
 import './MarginDoodles.css';
 
 interface Doodle {
@@ -61,28 +60,11 @@ const SETS = {
 } satisfies Record<string, Doodle[]>;
 
 function MarginDoodle({ d, index }: { d: Doodle; index: number }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  // planned only once it's close, drawn once it's in view, then it's just a still picture
-  const near = useInView(ref, { rootMargin: '300px 0px', background: true });
-  const seen = useInView(ref);
   const style = { '--top': `${d.top}%`, '--size': `${d.size}px`, '--tilt': `${d.tilt}deg` } as CSSProperties;
 
   return (
-    <span
-      ref={ref}
-      className={`margin-doodle margin-doodle--${d.side}${index === 0 ? ' margin-doodle--lead' : ''}`}
-      style={style}
-    >
-      {near && (
-        <CrayonDoodle
-          name={d.name}
-          decorative
-          play={seen}
-          delay={150 + index * 450}
-          tempo={1.8}
-          color={`var(--crayon-${d.colour})`}
-        />
-      )}
+    <span className={`margin-doodle margin-doodle--${d.side}${index === 0 ? ' margin-doodle--lead' : ''}`} style={style}>
+      <CrayonDoodle name={d.name} decorative delay={150 + index * 450} tempo={1.8} color={`var(--crayon-${d.colour})`} />
     </span>
   );
 }

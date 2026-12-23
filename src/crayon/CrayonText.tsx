@@ -56,7 +56,7 @@ export const CrayonText = memo(function CrayonText({
     });
   }, [text, seed, messiness, speed, weight, tempo, align, lineHeight, letterSpacing, wordSpacing, capHeight, pxPerUnit]);
 
-  // viewBox units are 1/100 of a capital letter
+  // units are 1/100 of a capital letter
   const sized = capHeight ? { width: `${(plan.width * capHeight) / 100}px`, height: 'auto', ...style } : style;
 
   return <CrayonDrawing plan={plan} seed={seed} label={text.replace(/\n/g, ' ')} style={sized} {...common} />;

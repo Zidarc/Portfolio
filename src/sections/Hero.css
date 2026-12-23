@@ -91,7 +91,7 @@
   aspect-ratio: 1;
 }
 
-/* the photo sits in the middle 200 of the rings' 310-unit frame (see RINGS_FRAME) */
+/* 310 units wide: the photo is the middle 200 of them */
 .hero__photo {
   position: absolute;
   inset: calc(55 / 310 * 100%);
@@ -126,9 +126,13 @@
   object-fit: cover;
 }
 
+/* the rings' paper is 360 of the same units (see RINGS_FRAME), so it sticks out by 25 all round */
 .hero__rings {
   position: absolute;
-  inset: 0;
+  top: calc(-25 / 310 * 100%);
+  left: calc(-25 / 310 * 100%);
+  width: calc(360 / 310 * 100%);
+  max-width: none;
 }
 
 .hero__cat {

@@ -1,18 +1,14 @@
-import { useRef, type CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import { CrayonDoodle } from '../crayon/CrayonDoodle.tsx';
 import { CrayonShape } from '../crayon/CrayonShape.tsx';
 import { MarginDoodles } from '../components/MarginDoodles.tsx';
 import { SectionHeading } from '../components/SectionHeading.tsx';
-import { useInView } from '../hooks/useInView.ts';
 import { CRAYONS } from '../scribble/brush.ts';
 import { START_SCRIBBLE } from '../scribble/PageScribble.tsx';
 import './Sketch.css';
 
 /** "Grab a crayon": tells visitors they can draw, on this page or on the /draw sketchpad. */
 export function Sketch() {
-  const boxRef = useRef<HTMLDivElement>(null);
-  const inView = useInView(boxRef);
-
   return (
     <section id="draw" className="section sketch" aria-labelledby="draw-heading">
       <MarginDoodles set="draw" />
@@ -58,15 +54,15 @@ export function Sketch() {
         </div>
       </div>
 
-      <div ref={boxRef} className="sketch__box" aria-hidden="true">
-        <CrayonShape shape="box" play={inView} tempo={1.4} color="var(--crayon-graphite)" />
+      <div className="sketch__box" aria-hidden="true">
+        <CrayonShape shape="box" tempo={1.4} color="var(--crayon-graphite)" />
         <div className="sketch__crayons">
           {CRAYONS.map((c, i) => (
             <span key={c.name} className="sketch__crayon" style={{ '--c': c.value, '--i': i } as CSSProperties} />
           ))}
         </div>
         <div className="sketch__doodle">
-          <CrayonDoodle name="flower" decorative play={inView} delay={600} tempo={1.8} />
+          <CrayonDoodle name="flower" decorative delay={600} tempo={1.8} />
         </div>
       </div>
     </section>

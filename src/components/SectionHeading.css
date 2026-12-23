@@ -15,8 +15,8 @@
   width: min(var(--max-width), 100%);
   margin: 0 auto;
   padding: clamp(4rem, 10vw, 7rem) var(--gutter);
-  /* (no content-visibility here: un-skipping a whole section as it came near laid out hundreds of crayon
-     paths in one go, a visible freeze mid-scroll. The project cards keep it, one card at a time.) */
+  /* (no content-visibility here: un-skipping a whole section as it came near was a visible freeze
+     mid-scroll. The project scenes keep it, one at a time.) */
 }
 
 .section p {

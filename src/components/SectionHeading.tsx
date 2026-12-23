@@ -11,7 +11,7 @@ interface SectionHeadingProps {
   onDone?: () => void;
 }
 
-/** An h2/h3 in crayon lettering, already written (drawing it in was work for little). */
+/** An h2/h3 whose crayon lettering writes itself when it scrolls into view. */
 export function SectionHeading({ text, color, id, small = false, onDone }: SectionHeadingProps) {
   const narrow = useMediaQuery('(max-width: 600px)');
   const Tag = small ? 'h3' : 'h2';
@@ -20,7 +20,7 @@ export function SectionHeading({ text, color, id, small = false, onDone }: Secti
   return (
     <Tag id={id} className={`section-heading ${small ? 'section-heading--small' : ''}`}>
       <span className="sr-only">{text}</span>
-      <CrayonText text={text} decorative instant capHeight={capHeight} color={color} onDone={onDone} />
+      <CrayonText text={text} decorative tempo={2.6} capHeight={capHeight} color={color} onDone={onDone} />
     </Tag>
   );
 }

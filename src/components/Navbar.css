@@ -101,7 +101,7 @@
   cursor: pointer;
 }
 
-.nav__theme svg {
+.nav__theme .crayon {
   width: 30px;
 }
 
@@ -113,7 +113,7 @@
   cursor: pointer;
 }
 
-.nav__toggle svg {
+.nav__toggle .crayon {
   width: 34px;
 }
 
@@ -166,7 +166,7 @@
   cursor: pointer;
 }
 
-.nav-sheet__close svg {
+.nav-sheet__close .crayon {
   width: 26px;
 }
 

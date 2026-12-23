@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
-import { CrayonFilter } from './CrayonFilter.tsx';
+import { useLayoutEffect, useRef, type CSSProperties } from 'react';
+import { idle } from '../idle.ts';
+import { useTheme } from '../theme.ts';
 import type { CrayonPlan } from './strokes.ts';
-import { whenScrollSettles } from './scrollIdle.ts';
-import { usePasses } from './usePasses.ts';
 import { usePrefersReducedMotion } from './usePrefersReducedMotion.ts';
+import { useWax } from './useWax.ts';
+import { layDabs, TICK_MS, type Rgb, type Wax } from './wax.ts';
 import './crayon.css';
 
 /** Props shared by everything drawn in crayon. */
@@ -12,7 +13,7 @@ export interface CrayonCommonProps {
   color?: string;
   /** ms to wait before the crayon touches the paper. */
   delay?: number;
-  /** false = stay blank and wait (e.g. until scrolled into view). */
+  /** true = start now, false = stay blank and wait. Left out, it starts when it scrolls into view. */
   play?: boolean;
   /** Show the finished drawing straight away (skip button, reduced motion). */
   instant?: boolean;
@@ -20,8 +21,6 @@ export interface CrayonCommonProps {
   tempo?: number;
   /** Hide from screen readers (when the same text is already there, e.g. a link's sr-only label). */
   decorative?: boolean;
-  /** Turn the wax texture filter off (debugging / low-power devices). */
-  texture?: boolean;
   onDone?: () => void;
   className?: string;
   style?: CSSProperties;
@@ -31,142 +30,134 @@ interface CrayonDrawingProps extends CrayonCommonProps {
   plan: CrayonPlan;
   /** Accessible description of what's drawn. */
   label: string;
-  /** Seeds the texture so each drawing's grain differs. */
+  /** Picks the patch of paper, so each drawing's grain differs. */
   seed: number;
 }
 
-/** Renders a crayon plan and animates it stroke by stroke. */
+/** Red, green and blue of "#d6453d", "rgb(214, 69, 61)" or "color(srgb 0.84 0.27 0.24)", the ways a browser says it. */
+function rgbOf(css: string): Rgb {
+  if (css.startsWith('#')) return [1, 3, 5].map((i) => parseInt(css.slice(i, i + 2), 16)) as unknown as Rgb;
+  const [r = 0, g = 0, b = 0] = (css.match(/[\d.]+/g) ?? []).map((n) => Number(n) * (css.startsWith('rgb') ? 1 : 255));
+  return [r, g, b];
+}
+
+/**
+ * Each stroke's colour in the theme that's on. Only reads: setting a style first would make the browser work out
+ * the page's styles all over again for every drawing.
+ */
+function shownColours(canvas: HTMLCanvasElement, plan: CrayonPlan): Rgb[] {
+  const css = getComputedStyle(canvas);
+  const main = rgbOf(css.color);
+  return plan.strokes.map(({ colour }) => (colour ? rgbOf(css.getPropertyValue(colour).trim()) : main));
+}
+
+const offScreen = (canvas: HTMLCanvasElement) => {
+  const { top, bottom } = canvas.getBoundingClientRect();
+  return bottom < 0 || top > window.innerHeight;
+};
+
+/** Draws a crayon plan stroke by stroke: lays its wax on a canvas, dab by dab in the order the hand would. */
 export function CrayonDrawing({
   plan,
   label,
   seed,
   color = 'currentColor',
   delay = 0,
-  play = true,
+  play,
   instant = false,
   decorative = false,
-  texture = true,
   onDone,
   className,
   style,
 }: CrayonDrawingProps) {
-  const filterId = `crayon-${useId().replace(/:/g, '')}`;
-  const svgRef = useRef<SVGSVGElement>(null);
+  const ref = useRef<HTMLCanvasElement>(null);
   const reducedMotion = usePrefersReducedMotion();
+  const theme = useTheme();
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
-  // the svg (and so its space on the page) is there straight away; the lines arrive from the worker
-  const { shown, ready } = usePasses(plan);
+  // the canvas (and so its space on the page) is there straight away; the wax arrives from the worker
+  const shown = useWax(ref, plan, seed);
+  const progress = useRef<{ wax?: Wax; startedAt?: number; finished?: CrayonPlan }>({});
 
-  // the texture filter works in viewBox units; track how big one unit is on screen
-  const [pxPerUnit, setPxPerUnit] = useState(1);
-  useEffect(() => {
-    const svg = svgRef.current;
-    if (!svg) return;
-    const ro = new ResizeObserver(([entry]) => {
-      const width = entry?.contentRect.width ?? 0;
-      if (width > 0) setPxPerUnit(width / plan.width);
-    });
-    ro.observe(svg);
-    return () => ro.disconnect();
-  }, [plan.width]);
+  // before the browser paints, so a drawing that's already there never blinks when it's recoloured or resized
+  useLayoutEffect(() => {
+    const canvas = ref.current;
+    const ctx = canvas?.getContext('2d', { willReadFrequently: true }); // (kept off the GPU: a layer each would be hundreds)
+    if (!canvas || !ctx || !shown) return;
+    const { plan, wax } = shown;
+    const at = progress.current;
+    const painted = at.wax === wax && at.finished === plan;
+    if (at.wax !== wax) {
+      canvas.width = wax.width;
+      canvas.height = wax.height;
+      at.wax = wax;
+      at.startedAt = undefined;
+    }
 
-  useEffect(() => {
-    const svg = svgRef.current;
-    if (!svg || !play || !ready) return;
-
-    const showFinished = () => {
-      svg.classList.add('crayon--static');
+    let paper: ImageData | null = null;
+    let colours: Rgb[];
+    let down = 0;
+    const layTo = (dabs: number) => {
+      if (dabs === down) return;
+      if (!paper) {
+        paper = ctx.createImageData(wax.width, wax.height);
+        colours = shownColours(canvas, plan);
+      }
+      layDabs(paper.data, wax, colours, down, dabs);
+      ctx.putImageData(paper, 0, 0);
+      down = dabs;
+    };
+    const finish = () => {
+      layTo(wax.at.length);
+      paper = null; // the canvas keeps the picture
+      if (at.finished === plan) return;
+      at.finished = plan;
       onDoneRef.current?.();
     };
-    if (reducedMotion || instant) {
-      showFinished();
+
+    // it's there already and only changes colour: if it can't be seen that can wait, so the theme switches at once
+    if (painted && offScreen(canvas)) return idle(finish, 300);
+    if (instant || reducedMotion || at.finished === plan) {
+      finish();
       return;
     }
-    svg.classList.remove('crayon--static');
+    if (play === false) return;
 
-    const animations: Animation[] = [];
-    let cancelled = false;
-
+    let frame = 0;
     const draw = () => {
-      // already scrolled past: nobody would see it being drawn, so don't spend frames on it
-      const box = svg.getBoundingClientRect();
-      if (box.bottom < 0 || box.top > window.innerHeight) {
-        showFinished();
+      // (recoloured halfway through, because the theme changed, it carries on from where it was)
+      at.startedAt ??= performance.now();
+      const tick = Math.floor((performance.now() - at.startedAt - delay) / TICK_MS);
+      // done, or out of sight: nobody sees the rest being drawn, so don't spend frames on it
+      if (tick >= wax.laid.length || (tick >= 0 && offScreen(canvas))) {
+        finish();
         return;
       }
-      svg.querySelectorAll<SVGGElement>('[data-stroke]').forEach((g, i) => {
-        const stroke = plan.strokes[i];
-        if (!stroke) return;
-        g.querySelectorAll('path').forEach((path) => {
-          // a previous run baked its end state in; start hidden again
-          path.style.removeProperty('visibility');
-          path.style.removeProperty('stroke-dashoffset');
-          // visibility, not opacity: an opacity animation puts every stroke on its own GPU layer,
-          // and a screenful of strokes drawing at once is hundreds of layers
-          const animation = path.animate(
-            [
-              { strokeDashoffset: 1, visibility: 'visible' },
-              { strokeDashoffset: 0, visibility: 'visible' },
-            ],
-            {
-              delay: delay + stroke.delay,
-              duration: stroke.duration,
-              // slow push-off, quick middle, slight slow-down at the end
-              easing: 'cubic-bezier(0.4, 0.05, 0.55, 0.95)',
-              fill: 'forwards',
-            },
-          );
-          // bake the end state in and let the animation go, so finished drawings cost nothing
-          // (commitStyles() sometimes commits the starting offset, so it's written by hand)
-          animation.finished
-            .then(() => {
-              path.style.strokeDashoffset = '0';
-              path.style.visibility = 'visible';
-              animation.cancel();
-            })
-            .catch(() => {});
-          animations.push(animation);
-        });
+      if (tick >= 0) layTo(wax.laid[tick]!);
+      frame = requestAnimationFrame(draw);
+    };
+    let seen: IntersectionObserver | undefined;
+    if (play || at.startedAt !== undefined) draw();
+    else {
+      seen = new IntersectionObserver(([entry]) => {
+        if (!entry?.isIntersecting) return;
+        seen?.disconnect();
+        draw();
       });
-
-      Promise.all(animations.map((a) => a.finished))
-        .then(() => !cancelled && onDoneRef.current?.())
-        .catch(() => {}); // cancelled on unmount/replay
-    };
-
-    // don't draw while the page is scrolling: start once it settles, so scrolling never competes with it
-    const stopWaiting = whenScrollSettles(draw);
+      seen.observe(canvas);
+    }
     return () => {
-      cancelled = true;
-      stopWaiting();
-      animations.forEach((a) => a.cancel());
+      seen?.disconnect();
+      cancelAnimationFrame(frame);
     };
-  }, [plan, ready, play, instant, delay, reducedMotion]);
+  }, [shown, play, instant, delay, reducedMotion, color, theme]);
 
   return (
-    <svg
-      ref={svgRef}
-      // instant drawings are finished from the first paint, not one frame later
-      className={['crayon', instant && 'crayon--static', className].filter(Boolean).join(' ')}
-      viewBox={plan.viewBox}
-      style={{ ...style, aspectRatio: `${plan.width} / ${plan.height}` }}
+    <canvas
+      ref={ref}
+      className={['crayon', className].filter(Boolean).join(' ')}
+      style={{ ...style, color, aspectRatio: `${plan.width} / ${plan.height}` }}
       {...(decorative ? { 'aria-hidden': true } : { role: 'img', 'aria-label': label })}
-    >
-      {texture && (
-        <defs>
-          <CrayonFilter id={filterId} seed={seed % 1000} pxPerUnit={pxPerUnit} strokePx={plan.lineWidth * pxPerUnit} />
-        </defs>
-      )}
-      <g filter={texture ? `url(#${filterId})` : undefined} stroke={color}>
-        {shown?.plan.strokes.map((stroke, i) => (
-          <g key={i} data-stroke="" stroke={stroke.colour}>
-            {shown.passes[i]?.map((pass, j) => (
-              <path key={j} d={pass.d} pathLength={1} strokeWidth={pass.width} strokeOpacity={pass.opacity} />
-            ))}
-          </g>
-        ))}
-      </g>
-    </svg>
+    />
   );
 }

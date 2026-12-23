@@ -1,6 +1,7 @@
-import { memo, startTransition, useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { memo, startTransition, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { CrayonDrawing } from '../crayon/CrayonDrawing.tsx';
+import { buildPasses } from '../crayon/passes.ts';
+import { usePrefersReducedMotion } from '../crayon/usePrefersReducedMotion.ts';
 import { useTheme } from '../theme.ts';
 import { answerHand, answerSize, freshAnswers, LINK_GAP, LINK_ROOM, LINK_SIZE, PICTURE_GAP, PICTURE_H, PICTURE_W } from './answers.ts';
 import { crayonPasses, grainTile, shownColour, type Pass, type Stroke } from './brush.ts';
@@ -51,29 +52,62 @@ const NoteView = memo(function NoteView({ note }: { note: Note }) {
 
 /**
  * An AI answer, written in crayon handwriting. One that's just been placed writes itself in, stroke by
- * stroke; one already on the sheet is simply there. It sits under the sheet's crayon-grain mask like the
- * visitor's own crayon, so it needs no texture filter of its own (filters that redraw while the canvas
- * moves would cost smoothness). The line settings are attributes, not CSS, so a saved image keeps them.
+ * stroke; one already on the sheet is simply there. It's SVG like the rest of the sheet, so it zooms with it,
+ * and the sheet's crayon-grain mask gives it its texture. The line settings are attributes, not CSS, so a
+ * saved image keeps them.
  */
 const AnswerView = memo(function AnswerView({ note }: { note: Note }) {
-  const { plan, scale, seed } = answerHand(note);
-  const [fresh] = useState(() => freshAnswers.has(note.id));
+  const { plan, scale } = answerHand(note);
+  const strokes = useMemo(() => buildPasses(plan), [plan]);
+  const ref = useRef<SVGGElement>(null);
+  const reducedMotion = usePrefersReducedMotion();
+
+  useLayoutEffect(() => {
+    if (!freshAnswers.has(note.id)) return;
+    if (reducedMotion) {
+      freshAnswers.delete(note.id);
+      return;
+    }
+    const written = [...ref.current!.children].flatMap((stroke, i) =>
+      [...stroke.children].map((path) =>
+        path.animate(
+          // a dash as long as the line slides in (pathLength is 1); hidden until then, or its round end shows as a dot
+          [
+            { strokeDasharray: '1 2', strokeDashoffset: 1, visibility: 'hidden' },
+            { strokeDasharray: '1 2', strokeDashoffset: 0, visibility: 'visible' },
+          ],
+          {
+            delay: plan.strokes[i]!.delay,
+            duration: plan.strokes[i]!.duration,
+            easing: 'cubic-bezier(0.4, 0.05, 0.55, 0.95)',
+            fill: 'backwards',
+          },
+        ),
+      ),
+    );
+    written
+      .at(-1)
+      ?.finished.then(() => freshAnswers.delete(note.id))
+      .catch(() => {}); // cancelled: the answer was erased while it was being written
+    return () => written.forEach((a) => a.cancel());
+  }, [note.id, plan, reducedMotion]);
+
   return (
-    <g transform={`translate(${note.x} ${note.y}) scale(${scale})`} fill="none" strokeLinecap="round" strokeLinejoin="round">
-      {/* An svg inside an svg ignores CSS width and height (Chrome sizes it from attributes only, else 100% of
-          the sheet), so this one sets the size in attributes and the crayon drawing fills it. */}
-      <svg width={plan.width} height={plan.height} overflow="visible">
-        <CrayonDrawing
-          plan={plan}
-          seed={seed}
-          label={note.t}
-          decorative
-          texture={false}
-          instant={!fresh}
-          color={shownColour(note.c)}
-          onDone={() => freshAnswers.delete(note.id)}
-        />
-      </svg>
+    <g
+      ref={ref}
+      transform={`translate(${note.x} ${note.y}) scale(${scale}) translate(${-plan.x} ${-plan.y})`}
+      fill="none"
+      stroke={shownColour(note.c)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {strokes.map((passes, i) => (
+        <g key={i}>
+          {passes.map((pass, j) => (
+            <path key={j} d={pass.d} pathLength={1} strokeWidth={pass.width} strokeOpacity={pass.opacity} />
+          ))}
+        </g>
+      ))}
     </g>
   );
 });

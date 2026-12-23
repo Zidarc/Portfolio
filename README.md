@@ -7,7 +7,7 @@ writing questions on the sheet.
 **Live:** https://alihussain.codes · **Sketchpad:** [/draw](https://alihussain.codes/draw) · **Blog:** [/blog](https://alihussain.codes/blog)
 
 Built with React 19, TypeScript and Vite. There's no UI library, no canvas library and no animation library:
-the crayon rendering is written from scratch in SVG.
+the crayon is a small engine written from scratch that works out, pixel by pixel, where the wax goes.
 
 ---
 
@@ -44,13 +44,16 @@ Posts are Markdown files in `content/blog/`, turned into pages at build time. Th
 
 - **Handwriting:** a single-line Hershey font, wobbled per letter, so no two letters come out quite alike.
   Each letter is written in stroke order, every stroke timed by its length with a little human unevenness.
-- **Wax texture:** an SVG filter roughens the edges, specks the line where the paper's tooth stops the wax,
-  and varies how hard the crayon was pressed.
+- **Wax:** the paper has bumps, and the crayon only marks the ones it presses hard enough to reach. Working that
+  out for every pixel along a stroke gives the ragged edges, the specks of bare paper and the streaks a worn tip
+  leaves. On the blackboard the same marks read as chalk.
 - **Doodles and shapes:** arrows, hearts and boxes are hand-tuned paths, drawn with the same engine.
 - **Smoothness:**
-  - The heavy path work runs in a Web Worker.
-  - Drawings wait until you stop scrolling before they animate.
-  - Off-screen project cards aren't rendered.
+  - The wax is worked out once per drawing, in a Web Worker, as a list of dabs in the order the hand leaves them.
+    Drawing is then only copying pixels onto a `<canvas>`, and a finished drawing costs nothing to scroll past.
+  - A drawing is worked out when it comes near the screen, not before.
+  - Switching day and night recolours what you can see at once, and the rest in idle moments.
+  - Project scenes far off screen aren't rendered.
   - Changes are measured on the production build with the CPU slowed down.
 
 Add `?lab` to the URL for the crayon test bench.
@@ -155,7 +158,7 @@ docker run -p 8080:8080 --env-file .env.local portfolio   # http://localhost:808
 
 | Path | What |
 |---|---|
-| `src/crayon/` | the crayon engine: handwriting, doodles, shapes, wax texture |
+| `src/crayon/` | the crayon engine: handwriting, doodles, shapes, wax |
 | `src/sections/` | the landing page sections |
 | `src/projects/` | the project boxes and their animated scenes |
 | `src/scribble/` | scribble mode and the sketchpad, including the AI client (`ai.ts`, `answers.ts`) |

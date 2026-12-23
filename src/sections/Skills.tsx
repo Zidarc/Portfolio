@@ -13,13 +13,12 @@ export function Skills() {
       <p className="skills__intro">Everything I've used to ship the projects below, sorted into crayon boxes.</p>
 
       <ul className="skills__grid">
-        {skillGroups.map((group) => {
+        {skillGroups.map((group, i) => {
           const colour = `var(--crayon-${group.colour})`;
           const style = { '--card-colour': colour, '--card-ink': `var(--ink-${group.colour})` } as CSSProperties;
           return (
             <li key={group.title} className="skill-card" style={style}>
-              {/* already drawn: a grid of boxes drawing in at once was work for little */}
-              <CrayonShape shape="box" instant color={colour} />
+              <CrayonShape shape="box" delay={(i % 3) * 200} tempo={1.6} color={colour} />
               <h3 className="skill-card__title">{group.title}</h3>
               <ul className="skill-card__chips">
                 {group.skills.map((skill) => (

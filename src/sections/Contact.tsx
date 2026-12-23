@@ -116,7 +116,7 @@ export function Contact() {
       </div>
 
       <div className="contact__card">
-        <CrayonShape shape="box" instant lineWidth={3.5} color="var(--crayon-purple)" />
+        <CrayonShape shape="box" tempo={1.4} lineWidth={3.5} color="var(--crayon-purple)" />
 
         {status.kind === 'sent' ? (
           <div className="contact__sent" role="status">
@@ -146,7 +146,7 @@ export function Contact() {
 
             <div className="contact__actions">
               <button type="submit" className="contact__send" disabled={status.kind === 'sending'}>
-                <CrayonShape shape="box" instant lineWidth={2.5} color="var(--crayon-graphite)" />
+                <CrayonShape shape="box" delay={900} tempo={2} lineWidth={2.5} color="var(--crayon-graphite)" />
                 {status.kind === 'sending' ? 'sending…' : 'Send it ✉'}
               </button>
               {status.kind === 'error' && (

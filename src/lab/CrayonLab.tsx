@@ -19,7 +19,6 @@ const params = new URLSearchParams(window.location.search);
 export function CrayonLab() {
   const [text, setText] = useState(params.get('text') ?? 'Hello,\nI am Ali Hussain');
   const [colour, setColour] = useState<(typeof COLOURS)[number]>('red');
-  const [texture, setTexture] = useState(params.get('texture') !== '0');
   const [seed, setSeed] = useState(() => Number(params.get('seed') ?? randomSeed()));
   /** Slider values the user has pinned; everything else is rolled from the seed. */
   const [pinned, setPinned] = useState<Partial<CrayonStyle>>({});
@@ -39,7 +38,7 @@ export function CrayonLab() {
     setPinned((p) => ({ ...p, [key]: value }));
     restart();
   };
-  const key = `${run}-${seed}-${text}-${style.messiness}-${style.speed}-${style.weight}-${texture}`;
+  const key = `${run}-${seed}-${text}-${style.messiness}-${style.speed}-${style.weight}`;
 
   return (
     <div className="lab">
@@ -49,7 +48,6 @@ export function CrayonLab() {
           text={text}
           seed={seed}
           {...style}
-          texture={texture}
           align="center"
           color={`var(--crayon-${colour})`}
           onDone={() => setStep(1)}
@@ -62,7 +60,6 @@ export function CrayonLab() {
               name={d.name}
               seed={seed + i + 1}
               {...pinned}
-              texture={texture}
               color={d.colour}
               play={step >= i + 1}
               onDone={() => setStep(i + 2)}
@@ -102,11 +99,6 @@ export function CrayonLab() {
             />
           ))}
         </fieldset>
-
-        <label className="lab__check">
-          <input type="checkbox" checked={texture} onChange={(e) => setTexture(e.target.checked)} />
-          Wax texture
-        </label>
 
         <div className="lab__buttons">
           <button type="button" onClick={restart}>

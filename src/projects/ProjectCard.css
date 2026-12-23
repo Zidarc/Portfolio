@@ -17,11 +17,6 @@
   --accent: var(--accent-night);
 }
 
-/* the textured outline gets a layer too, so a scene repainting inside it never re-renders the crayon */
-.project-card > .crayon-shape {
-  will-change: transform;
-}
-
 /* boxes sit on the page slightly askew, as if placed by hand; they straighten when you look at them */
 li:nth-child(odd) > .project-card {
   transform: rotate(-0.4deg);

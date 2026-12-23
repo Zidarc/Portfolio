@@ -1,17 +1,23 @@
 import { normals, smoothPath, type Point } from './geometry.ts';
 import { createNoise1D, createRng } from './random.ts';
-import type { CrayonPlan, PlannedPass } from './strokes.ts';
+import { handDrift, type CrayonPlan } from './strokes.ts';
 
-/** What the worker needs from a plan to build its passes. */
-export type PassJob = Pick<CrayonPlan, 'strokes' | 'messiness' | 'pxPerUnit'>;
+export interface PlannedPass {
+  d: string;
+  width: number;
+  opacity: number;
+}
 
 /** The thinnest edge line is left out where it would be narrower than this on screen (it doesn't show). */
 const THIN_EDGE_PX = 1.5;
 
 const round = (n: number) => Math.round(n * 10) / 10;
 
-/** Every stroke's crayon passes, as SVG path data. Pure, so it runs in the worker (or here as a fallback). */
-export function buildPasses({ strokes, messiness, pxPerUnit }: PassJob): PlannedPass[][] {
+/**
+ * Every stroke as SVG paths, for writing that lives inside another SVG: the sketchpad's answers, which zoom with
+ * the sheet and are saved with it. Everything else is laid as real wax (wax.ts).
+ */
+export function buildPasses({ strokes, messiness, pxPerUnit }: CrayonPlan): PlannedPass[][] {
   return strokes.map((stroke) => {
     const base: Point[] = [];
     for (let i = 0; i < stroke.line.length; i += 2) base.push({ x: stroke.line[i]!, y: stroke.line[i + 1]! });
@@ -29,8 +35,7 @@ export function buildPasses({ strokes, messiness, pxPerUnit }: PassJob): Planned
  */
 function crayonPasses(base: Point[], W: number, m: number, seed: number, pxPerUnit?: number) {
   const rng = createRng(seed);
-  const wobble = createNoise1D(rng);
-  const jitter = createNoise1D(rng);
+  const drift = handDrift(rng, m);
   const edgeA = createNoise1D(rng);
   const edgeB = createNoise1D(rng);
   const n = normals(base);
@@ -44,8 +49,7 @@ function crayonPasses(base: Point[], W: number, m: number, seed: number, pxPerUn
   const along = (offset: (i: number) => number): Point[] =>
     base.map((p, i) => ({ x: p.x + n[i]!.x * offset(i), y: p.y + n[i]!.y * offset(i) }));
 
-  // at most 2.3m units off the centre line; finishPlan pads the drawing by that much
-  const centre = (i: number) => (wobble(arc[i]! / 45) * 1.8 + jitter(arc[i]! / 12) * 0.5) * m;
+  const centre = (i: number) => drift(arc[i]!);
 
   const passes = [
     { pts: along(centre), width: W, opacity: 0.88 },

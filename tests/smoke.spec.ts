@@ -38,6 +38,32 @@ test('the landing page loads, with the sketchpad in the menu', async ({ page, is
   expect(errors).toEqual([]);
 });
 
+test('the name is drawn in crayon, and turns to chalk on the blackboard', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' }); // (no intro: it's there straight away)
+  await page.goto('/');
+  /** The share of the drawing that has wax on it, and how light that wax is (0 to 255). */
+  const wax = () =>
+    page.locator('.hero__title canvas').evaluate((el) => {
+      const canvas = el as HTMLCanvasElement;
+      const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
+      let waxed = 0;
+      let light = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3]! < 128) continue;
+        waxed++;
+        light += (data[i]! + data[i + 1]! + data[i + 2]!) / 3;
+      }
+      return { covered: waxed / (canvas.width * canvas.height), light: light / waxed };
+    });
+  await expect.poll(async () => (await wax()).covered).toBeGreaterThan(0.02);
+  const day = await wax();
+  await page.getByRole('button', { name: /blackboard/i }).click();
+  await expect.poll(async () => (await wax()).light).toBeGreaterThan(day.light + 30);
+  expect((await wax()).covered).toBeCloseTo(day.covered, 2);
+  expect(errors).toEqual([]);
+});
+
 test('the blog loads', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto('/blog');

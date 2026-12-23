@@ -14,7 +14,7 @@ interface DoodleStroke {
 
 type DoodleFn = (rng: Rng, m: number) => DoodleStroke[];
 
-const crayon = (name: string) => `var(--crayon-${name})`;
+const crayon = (name: string) => `--crayon-${name}`;
 
 // ---------- shape helpers ----------
 
@@ -154,8 +154,8 @@ const rings: DoodleFn = (rng, m) => {
   return [{ pts, colour: crayon('blue') }];
 };
 
-/** viewBox for `rings`: the photo (radius 100) fills the middle 200 of these 310 units. */
-export const RINGS_FRAME = { x: -155, y: -155, w: 310, h: 310 };
+/** The paper `rings` is drawn on: the photo (radius 100) fills the middle 200 of these 360 units. */
+export const RINGS_FRAME = { x: -180, y: -180, w: 360, h: 360 };
 
 /** Smiley face: stands in for a photo that hasn't loaded. */
 const smiley: DoodleFn = (rng, m) => [

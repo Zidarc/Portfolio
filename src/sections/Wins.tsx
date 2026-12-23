@@ -18,14 +18,14 @@ export function Wins() {
       <p className="wins__intro">What my teams took home. Each project has its own box under Projects.</p>
 
       <ul className="hats__grid">
-        {wins.map((win) => {
+        {wins.map((win, i) => {
           const style = {
             '--card-colour': `var(--crayon-${win.colour})`,
             '--card-ink': `var(--ink-${win.colour})`,
           } as CSSProperties;
           return (
             <li key={win.event} className="hat-card" style={style}>
-              <CrayonShape shape="box" instant color={`var(--crayon-${win.colour})`} />
+              <CrayonShape shape="box" delay={i * 200} tempo={1.6} color={`var(--crayon-${win.colour})`} />
               <span className="hat-card__dates">{win.when}</span>
               <h3 className="hat-card__title">🏆 {win.place}</h3>
               <span className="hat-card__org">{win.event}</span>

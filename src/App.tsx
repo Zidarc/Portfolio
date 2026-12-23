@@ -5,6 +5,7 @@ import { BilloRun } from './components/BilloRun.tsx';
 import { Navbar } from './components/Navbar.tsx';
 import { PageBreak } from './components/PageBreak.tsx';
 import { PageScribble } from './scribble/PageScribble.tsx';
+import { idle } from './idle.ts';
 import { CrayonLab } from './lab/CrayonLab.tsx';
 import { loaderDone } from './loader.ts';
 import { ProjectLab } from './lab/ProjectLab.tsx';
@@ -44,10 +45,6 @@ export default function App() {
 /** Everything under the hero, in page order. */
 const BELOW = [About, Hats, Wins, Skills, Projects, Sketch, Contact];
 
-// Safari has no requestIdleCallback
-const idle = (fn: () => void) =>
-  typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 500 }) : setTimeout(fn, 50);
-
 function Site() {
   // The hero fills the first screen, so the sections under it are added after the first paint, one per
   // idle moment, each as a background update React can slice up. Adding them all in one go was a long
@@ -65,8 +62,7 @@ function Site() {
 
   useEffect(() => {
     if (all) return;
-    const id = idle(() => startTransition(() => setShown((n) => n + 1)));
-    return () => (typeof cancelIdleCallback === 'function' ? cancelIdleCallback(id) : clearTimeout(id));
+    return idle(() => startTransition(() => setShown((n) => n + 1)), 500);
   }, [shown, all]);
 
   return (
