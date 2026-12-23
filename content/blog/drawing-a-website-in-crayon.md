@@ -57,8 +57,8 @@ What helped:
   the hand would leave them. Drawing is then just copying pixels onto a canvas, up to the current moment, and a
   finished drawing is a picture that costs nothing to scroll past. The page went from about 7,700 elements to
   3,800.
-- **Drawings wait for the scroll to settle** before they animate. Nothing starts drawing while you're
-  still moving.
+- **Only drawing what you can see.** The wax is worked out when a drawing comes near the screen, and one you
+  scroll past is finished in one go instead of frame by frame.
 - **Watching, not reading.** The navbar used to read `scrollY` on every scroll event, which forced the
   browser to finish its layout mid-scroll. An `IntersectionObserver` on a tiny marker does the same job
   for free.
