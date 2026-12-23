@@ -27,7 +27,6 @@ export const CrayonShape = memo(function CrayonShape({
   delay = 0,
   play,
   onDone,
-  instant,
   ...common
 }: CrayonShapeProps) {
   const [mountSeed] = useState(randomSeed);
@@ -36,7 +35,6 @@ export const CrayonShape = memo(function CrayonShape({
 
   const wrapRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
-  const drawnRef = useRef(false);
   // Planning a long outline is real work, and a page of boxes adds up on a slow phone, so a shape is only
   // planned once it comes near the screen. It's an overlay, so waiting never moves anything on the page.
   const near = useInView(wrapRef, { rootMargin: '600px 0px', background: true });
@@ -81,13 +79,7 @@ export const CrayonShape = memo(function CrayonShape({
           delay={delay + start}
           play={play ?? seen}
           style={place}
-          // once drawn, a resize just re-plans and shows the new outline straight away
-          instant={instant || drawnRef.current}
-          onDone={() => {
-            if (i < lines.length - 1) return;
-            drawnRef.current = true;
-            onDone?.();
-          }}
+          onDone={i === lines.length - 1 ? onDone : undefined}
           {...common}
         />
       ))}

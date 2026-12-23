@@ -1,5 +1,5 @@
 /// <reference lib="dom" />
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /** Fails the test on any uncaught error in the page. */
 function watchErrors(page: Page) {
@@ -24,6 +24,21 @@ async function scribble(page: Page) {
   await page.mouse.up();
 }
 
+/** The share of a crayon drawing that has wax on it, and how light that wax is (0 to 255). */
+const waxOn = (drawing: Locator) =>
+  drawing.evaluate((el) => {
+    const canvas = el as HTMLCanvasElement;
+    const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
+    let waxed = 0;
+    let light = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3]! < 128) continue;
+      waxed++;
+      light += (data[i]! + data[i + 1]! + data[i + 2]!) / 3;
+    }
+    return { covered: waxed / (canvas.width * canvas.height), light: light / waxed };
+  });
+
 test('the landing page loads, with the sketchpad in the menu', async ({ page, isMobile }) => {
   const errors = watchErrors(page);
   await page.goto('/');
@@ -42,25 +57,23 @@ test('the name is drawn in crayon, and turns to chalk on the blackboard', async 
   const errors = watchErrors(page);
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' }); // (no intro: it's there straight away)
   await page.goto('/');
-  /** The share of the drawing that has wax on it, and how light that wax is (0 to 255). */
-  const wax = () =>
-    page.locator('.hero__title canvas').evaluate((el) => {
-      const canvas = el as HTMLCanvasElement;
-      const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
-      let waxed = 0;
-      let light = 0;
-      for (let i = 0; i < data.length; i += 4) {
-        if (data[i + 3]! < 128) continue;
-        waxed++;
-        light += (data[i]! + data[i + 1]! + data[i + 2]!) / 3;
-      }
-      return { covered: waxed / (canvas.width * canvas.height), light: light / waxed };
-    });
+  const wax = () => waxOn(page.locator('.hero__title canvas'));
   await expect.poll(async () => (await wax()).covered).toBeGreaterThan(0.02);
   const day = await wax();
   await page.getByRole('button', { name: /blackboard/i }).click();
   await expect.poll(async () => (await wax()).light).toBeGreaterThan(day.light + 30);
   expect((await wax()).covered).toBeCloseTo(day.covered, 2);
+  expect(errors).toEqual([]);
+});
+
+test('a title writes itself once you scroll to it', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/');
+  const title = page.locator('#skills-heading canvas');
+  await title.waitFor({ state: 'attached' });
+  expect((await waxOn(title)).covered).toBe(0);
+  await title.scrollIntoViewIfNeeded();
+  await expect.poll(async () => (await waxOn(title)).covered).toBeGreaterThan(0.02);
   expect(errors).toEqual([]);
 });
 

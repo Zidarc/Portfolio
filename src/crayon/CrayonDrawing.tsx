@@ -35,7 +35,10 @@ interface CrayonDrawingProps extends CrayonCommonProps {
 }
 
 /** Red, green and blue of "#d6453d", "rgb(214, 69, 61)" or "color(srgb 0.84 0.27 0.24)", the ways a browser says it. */
-function rgbOf(css: string): Rgb {
+function rgbOf(ctx: CanvasRenderingContext2D, css: string): Rgb {
+  // the canvas knows every way to write one: the build may have shortened "#ffcc33" to "#fc3"
+  ctx.fillStyle = css;
+  css = ctx.fillStyle;
   if (css.startsWith('#')) return [1, 3, 5].map((i) => parseInt(css.slice(i, i + 2), 16)) as unknown as Rgb;
   const [r = 0, g = 0, b = 0] = (css.match(/[\d.]+/g) ?? []).map((n) => Number(n) * (css.startsWith('rgb') ? 1 : 255));
   return [r, g, b];
@@ -45,10 +48,10 @@ function rgbOf(css: string): Rgb {
  * Each stroke's colour in the theme that's on. Only reads: setting a style first would make the browser work out
  * the page's styles all over again for every drawing.
  */
-function shownColours(canvas: HTMLCanvasElement, plan: CrayonPlan): Rgb[] {
-  const css = getComputedStyle(canvas);
-  const main = rgbOf(css.color);
-  return plan.strokes.map(({ colour }) => (colour ? rgbOf(css.getPropertyValue(colour).trim()) : main));
+function shownColours(ctx: CanvasRenderingContext2D, plan: CrayonPlan): Rgb[] {
+  const css = getComputedStyle(ctx.canvas);
+  const main = rgbOf(ctx, css.color);
+  return plan.strokes.map(({ colour }) => (colour ? rgbOf(ctx, css.getPropertyValue(colour)) : main));
 }
 
 const offScreen = (canvas: HTMLCanvasElement) => {
@@ -77,7 +80,7 @@ export function CrayonDrawing({
   onDoneRef.current = onDone;
   // the canvas (and so its space on the page) is there straight away; the wax arrives from the worker
   const shown = useWax(ref, plan, seed);
-  const progress = useRef<{ wax?: Wax; startedAt?: number; finished?: CrayonPlan }>({});
+  const progress = useRef<{ wax?: Wax; startedAt?: number; finished?: boolean }>({});
 
   // before the browser paints, so a drawing that's already there never blinks when it's recoloured or resized
   useLayoutEffect(() => {
@@ -86,7 +89,7 @@ export function CrayonDrawing({
     if (!canvas || !ctx || !shown) return;
     const { plan, wax } = shown;
     const at = progress.current;
-    const painted = at.wax === wax && at.finished === plan;
+    const painted = at.wax === wax && at.finished;
     if (at.wax !== wax) {
       canvas.width = wax.width;
       canvas.height = wax.height;
@@ -101,7 +104,7 @@ export function CrayonDrawing({
       if (dabs === down) return;
       if (!paper) {
         paper = ctx.createImageData(wax.width, wax.height);
-        colours = shownColours(canvas, plan);
+        colours = shownColours(ctx, plan);
       }
       layDabs(paper.data, wax, colours, down, dabs);
       ctx.putImageData(paper, 0, 0);
@@ -110,14 +113,15 @@ export function CrayonDrawing({
     const finish = () => {
       layTo(wax.at.length);
       paper = null; // the canvas keeps the picture
-      if (at.finished === plan) return;
-      at.finished = plan;
+      if (at.finished) return;
+      at.finished = true;
       onDoneRef.current?.();
     };
 
     // it's there already and only changes colour: if it can't be seen that can wait, so the theme switches at once
     if (painted && offScreen(canvas)) return idle(finish, 300);
-    if (instant || reducedMotion || at.finished === plan) {
+    // (once drawn it stays drawn: a resized box, or a title on a phone being turned, isn't done all over again)
+    if (instant || reducedMotion || at.finished) {
       finish();
       return;
     }
