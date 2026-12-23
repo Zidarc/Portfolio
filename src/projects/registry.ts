@@ -17,5 +17,5 @@ const SCENES = new Map<string, LazyExoticComponent<ComponentType<ThemeSceneProps
 export const themeMeta = (id: ProjectTheme): ThemeMeta | null => META.get(id) ?? null;
 export const themeScene = (id: ProjectTheme) => SCENES.get(id) ?? null;
 
-/** Fetch and parse every Scene chunk now, so mounting one later doesn't wait on the network. */
-export const sceneLoaders = Object.values(scenes);
+/** Fetches and parses a Scene chunk ahead of time, so mounting it later doesn't wait on the network. */
+export const loadScene = (id: ProjectTheme) => scenes[`./themes/${id}/Scene.tsx`]?.();

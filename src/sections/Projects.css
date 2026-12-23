@@ -3,11 +3,13 @@
   color: var(--ink-soft);
 }
 
-.projects__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
-  gap: clamp(2rem, 4vw, 3rem) clamp(1.5rem, 3.5vw, 2.75rem);
-  margin: 2.25rem 0 0;
-  padding: 0;
-  list-style: none;
+.projects__more {
+  margin: 2.5rem 0 0;
+  font-size: 1.4rem;
+  text-align: center;
+}
+
+.projects__more a {
+  text-decoration: underline wavy var(--crayon-green);
+  text-underline-offset: 6px;
 }

@@ -1,6 +1,7 @@
 import { startTransition, useEffect, useState } from 'react';
 import { idle } from '../idle.ts';
-import { sceneLoaders } from './registry.ts';
+import { featured, type Project } from '../data/projects.ts';
+import { loadScene } from './registry.ts';
 
 /**
  * Gets the project scenes ready in the background while the visitor is still on the landing page,
@@ -18,10 +19,10 @@ const FONT_WAIT_MS = 3000;
 
 const nextIdle = () => new Promise<void>((resolve) => idle(resolve));
 
-async function warm() {
-  for (const load of sceneLoaders) {
+async function warm(projects: Project[]) {
+  for (const { theme } of projects) {
     await nextIdle();
-    await load().catch(() => {}); // a failed chunk just loads again when its box scrolls in
+    await loadScene(theme)?.catch(() => {}); // a failed chunk just loads again when its box scrolls in
   }
   // the fonts those scenes brought with them: laying out text whose web font hadn't loaded yet was the
   // biggest part of the freeze when Projects scrolled in (waited for, but not long on a slow network)
@@ -38,11 +39,11 @@ async function warm() {
   }
 }
 
-/** Start warming up. Safe to call more than once; only the first call does anything. */
-export function startWarmup() {
+/** Start warming up the boxes this page shows (the landing page's, unless told otherwise). Safe to call more than once; only the first call does anything. */
+export function startWarmup(projects = featured) {
   if (started) return;
   started = true;
-  void warm();
+  void warm(projects);
 }
 
 /** True once this box's scene has had its turn to be built in the background. */

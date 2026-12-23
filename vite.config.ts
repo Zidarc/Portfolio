@@ -66,13 +66,13 @@ function api(env: Record<string, string>): Plugin {
 }
 
 /**
- * `/draw` opens the sketchpad (draw.html), and `/blog` and `/blog/<post>` the blog (blog.html), in dev
+ * `/draw` opens the sketchpad (draw.html), `/garden` the project garden, and `/blog` and `/blog/<post>` the blog (blog.html), in dev
  * and preview, the way Netlify serves them live.
  */
 function prettyUrls(): Plugin {
   const rewrite: Connect.NextHandleFunction = (req, _res, next) => {
     const [path = '', query] = (req.url ?? '').split('?');
-    const page = path === '/draw' ? '/draw.html' : path === '/privacy' ? '/privacy.html' : path === '/blog' || path.startsWith('/blog/') ? '/blog.html' : null;
+    const page = path === '/draw' ? '/draw.html' : path === '/privacy' ? '/privacy.html' : path === '/garden' ? '/garden.html' : path === '/blog' || path.startsWith('/blog/') ? '/blog.html' : null;
     if (page) req.url = query === undefined ? page : `${page}?${query}`;
     next();
   };
@@ -92,6 +92,7 @@ export default defineConfig(({ mode }) => ({
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
         notFound: fileURLToPath(new URL('./404.html', import.meta.url)),
         sketchpad: fileURLToPath(new URL('./draw.html', import.meta.url)),
+        garden: fileURLToPath(new URL('./garden.html', import.meta.url)),
         privacy: fileURLToPath(new URL('./privacy.html', import.meta.url)),
         blog: fileURLToPath(new URL('./blog.html', import.meta.url)),
       },

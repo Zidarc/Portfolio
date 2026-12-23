@@ -20,6 +20,9 @@ export type ProjectTheme =
   | 'tiny-campus'
   | 'neighbour';
 
+/** Which flower in the garden (/garden) the project is a petal of. */
+export type Bed = 'maps' | 'pictures' | 'people' | 'games' | 'markets' | 'secret';
+
 export interface Project {
   id: string;
   name: string;
@@ -34,6 +37,7 @@ export interface Project {
   /** Rubber stamp on the box for unfinished work, e.g. "in development". */
   stamp?: string;
   theme: ProjectTheme;
+  bed: Bed;
 }
 
 export const projects: Project[] = [
@@ -45,17 +49,18 @@ export const projects: Project[] = [
     stack: [],
     stamp: 'in development',
     theme: 'mystery',
+    bed: 'secret',
   },
   {
-    id: 'ishara',
-    name: 'Ishara',
-    tagline: 'Fine-tuning vision models to help visually impaired students',
+    id: 'tiny-fast',
+    name: 'Tiny Fast',
+    tagline: "Coders Cup '26 Game Dev winner: our campus, shrunk to a tiny world",
     description:
-      'Fine-tuning compact object-detection (YOLO) and depth-estimation models so a phone camera can warn visually impaired students about obstacles around campus, then optimising them with OpenVINO to run fast on-device.',
-    stack: ['Python', 'YOLO', 'Fine-tuning', 'Monocular depth', 'OpenVINO', 'Streamlit'],
-    repo: 'https://github.com/Zidarc/Ishara',
-    stamp: 'in development',
-    theme: 'vision',
+      "A 2.5D isometric mobile game, built with team Tafreeh, that won the Coders Cup '26 game dev competition (theme: Tiny World). Our real FAST Karachi campus floats in the sky as a tiny base: mine gold and elixir, upgrade the real buildings, then survive 90 seconds of skeletons in the arena to earn diamonds and forge better weapons.",
+    stack: ['Unity 6', 'C#', 'URP', 'NavMesh', 'Blender'],
+    repo: 'https://github.com/AbdulRahmanAzam/Tiny-Fast-Game',
+    theme: 'tiny-campus',
+    bed: 'games',
   },
   {
     id: 'humsaya',
@@ -68,6 +73,19 @@ export const projects: Project[] = [
     live: 'https://humsaya.onrender.com',
     shot: '/projects/humsaya.jpg',
     theme: 'neighbour',
+    bed: 'people',
+  },
+  {
+    id: 'ishara',
+    name: 'Ishara',
+    tagline: 'Fine-tuning vision models to help visually impaired students',
+    description:
+      'Fine-tuning compact object-detection (YOLO) and depth-estimation models so a phone camera can warn visually impaired students about obstacles around campus, then optimising them with OpenVINO to run fast on-device.',
+    stack: ['Python', 'YOLO', 'Fine-tuning', 'Monocular depth', 'OpenVINO', 'Streamlit'],
+    repo: 'https://github.com/Zidarc/Ishara',
+    stamp: 'in development',
+    theme: 'vision',
+    bed: 'pictures',
   },
   {
     id: 'tankernow',
@@ -80,16 +98,7 @@ export const projects: Project[] = [
     live: 'https://tankernow.vercel.app',
     shot: '/projects/tankernow.jpg',
     theme: 'tanker',
-  },
-  {
-    id: 'tiny-fast',
-    name: 'Tiny Fast',
-    tagline: "Coders Cup '26 Game Dev winner: our campus, shrunk to a tiny world",
-    description:
-      "A 2.5D isometric mobile game, built with team Tafreeh, that won the Coders Cup '26 game dev competition (theme: Tiny World). Our real FAST Karachi campus floats in the sky as a tiny base: mine gold and elixir, upgrade the real buildings, then survive 90 seconds of skeletons in the arena to earn diamonds and forge better weapons.",
-    stack: ['Unity 6', 'C#', 'URP', 'NavMesh', 'Blender'],
-    repo: 'https://github.com/AbdulRahmanAzam/Tiny-Fast-Game',
-    theme: 'tiny-campus',
+    bed: 'maps',
   },
   {
     id: 'coastlens',
@@ -102,6 +111,7 @@ export const projects: Project[] = [
     live: 'https://coast-lens-nasa-space-app-challenge.vercel.app',
     shot: '/projects/coastlens.jpg',
     theme: 'coast',
+    bed: 'maps',
   },
   {
     id: 'recursion-hell',
@@ -114,6 +124,7 @@ export const projects: Project[] = [
     live: 'https://recursion-hell.vercel.app',
     shot: '/projects/recursion-hell.jpg',
     theme: 'stranger-things',
+    bed: 'games',
   },
   {
     id: 'gcc',
@@ -126,6 +137,7 @@ export const projects: Project[] = [
     live: 'https://www.gccfast.tech/',
     shot: '/projects/gcc.jpg',
     theme: 'galaxy',
+    bed: 'people',
   },
   {
     id: 'grand-debate',
@@ -138,6 +150,7 @@ export const projects: Project[] = [
     live: 'https://www.tgd26.com/',
     shot: '/projects/grand-debate.jpg',
     theme: 'mun',
+    bed: 'people',
   },
   {
     id: 'bmp-editor',
@@ -148,6 +161,7 @@ export const projects: Project[] = [
     stack: ['C', 'Raylib', 'RayGui'],
     repo: 'https://github.com/Zidarc/BitMap_Image_Editor',
     theme: 'paint',
+    bed: 'pictures',
   },
   {
     id: 'pixel-town',
@@ -157,6 +171,7 @@ export const projects: Project[] = [
     stack: [],
     stamp: 'on GitHub soon',
     theme: 'pixel',
+    bed: 'games',
   },
   {
     id: 'synergy',
@@ -168,6 +183,7 @@ export const projects: Project[] = [
     repo: 'https://github.com/Zidarc/SynergyIBA',
     live: 'https://synergy-iba.netlify.app/',
     theme: 'stocks',
+    bed: 'markets',
   },
   {
     id: 'negotium',
@@ -178,6 +194,7 @@ export const projects: Project[] = [
     stack: ['React', 'Node.js', 'Express', 'MongoDB Atlas'],
     repo: 'https://github.com/Zidarc/Negotioum-ccx',
     theme: 'crypto',
+    bed: 'markets',
   },
   {
     id: 'astralis-7',
@@ -190,6 +207,7 @@ export const projects: Project[] = [
     live: 'https://ismailsilat7.github.io/NasaSpaceApps/',
     shot: '/projects/astralis-7.jpg',
     theme: 'mission-control',
+    bed: 'maps',
   },
   {
     id: 'geocode',
@@ -202,6 +220,7 @@ export const projects: Project[] = [
     live: 'https://zidarc.github.io/GEOCODE/',
     shot: '/projects/geocode.jpg',
     theme: 'maps',
+    bed: 'maps',
   },
   {
     id: 'data-dash',
@@ -212,5 +231,9 @@ export const projects: Project[] = [
     stack: ['Power BI', 'Excel'],
     repo: 'https://github.com/Zidarc/Data-Dash',
     theme: 'dashboard',
+    bed: 'markets',
   },
 ];
+
+/** The boxes on the landing page; the rest are in the garden. */
+export const featured = projects.slice(0, 4);

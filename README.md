@@ -4,7 +4,7 @@ A portfolio drawn in crayon. Every heading, doodle and outline on the page is dr
 scroll to it, the whole site is paper you can scribble on, and a sketchpad lets you ask an AI about me by
 writing questions on the sheet.
 
-**Live:** https://alihussain.codes · **Sketchpad:** [/draw](https://alihussain.codes/draw) · **Blog:** [/blog](https://alihussain.codes/blog)
+**Live:** https://alihussain.codes · **Project garden:** [/garden](https://alihussain.codes/garden) · **Sketchpad:** [/draw](https://alihussain.codes/draw) · **Blog:** [/blog](https://alihussain.codes/blog)
 
 Built with React 19, TypeScript and Vite. There's no UI library, no canvas library and no animation library:
 the crayon is a small engine written from scratch that works out, pixel by pixel, where the wax goes.
@@ -16,8 +16,8 @@ the crayon is a small engine written from scratch that works out, pixel by pixel
 ### The landing page
 About, Roles, Hackathon wins, Skills, Projects and Contact, each written in crayon handwriting the moment it scrolls into view.
 
-- **Project boxes:** each of the 15 projects gets its own small animated scene (a galaxy, a stock ticker, a
-  pixel room…). A scene only moves while you're looking at it.
+- **Project boxes:** four featured projects here, the rest in the garden. Each one gets its own small animated
+  scene (a galaxy, a stock ticker, a pixel room…). A scene only moves while you're looking at it.
 - **Scribble mode:** press "scribble" and draw right over the page, with nine crayons, four sizes and an
   eraser.
 - **Day and night:** paper and crayon by day, blackboard and chalk by night. The switch wipes across the
@@ -25,6 +25,25 @@ About, Roles, Hackathon wins, Skills, Projects and Contact, each written in cray
 - **Billo:** the black pixel cat from my [GitHub profile](https://github.com/Zidarc). The hero shows her
   live mood, and visitors feed her through GitHub issues. She also hides somewhere on this site.
 - **Contact form:** messages go to my inbox through the Gmail API.
+
+### The project garden (`/garden`)
+Every project is a petal, and linear algebra does the planting. Pick an idea and the same 16 petals rearrange;
+each idea has one slider. The matrices shown are the ones that place the petals on the page.
+
+| Section* | Idea | What it does |
+|---|---|---|
+| 1.8 | rotation matrices | one petal is drawn, the rest are rotations of it |
+| 4.3 | linear combinations | every petal's colour is a mix of three crayons |
+| 4.5 | basis and coordinates | flower beds on a grid you can lean |
+| 5.1 | eigenvectors | wind turns every petal except those on two lines |
+| 5.3 | complex eigenvalues (extra) | one matrix, applied again and again, grows a sunflower |
+| 5.5 | Markov chains | a bee hops between projects that share tools, and settles into a steady state |
+| 6.2 | angle and orthogonality | projects become stars, joined when their tools are alike |
+| 6.3 | Gram–Schmidt | the leaning beds straighten to right angles |
+| 6.6 | Fourier series (extra) | the flower's outline, built from waves |
+| 7.3 | quadratic forms | petals on a pond, where the ripples are ellipses |
+
+\* Anton & Kaul, *Elementary Linear Algebra*, 12th edition. "Extra" means I read it outside my course.
 
 ### The sketchpad (`/draw`)
 An endless sheet of paper: pan, zoom, draw, and type with **Aa type**. Press **✨ ask** and an AI reads the
@@ -161,12 +180,13 @@ docker run -p 8080:8080 --env-file .env.local portfolio   # http://localhost:808
 | `src/crayon/` | the crayon engine: handwriting, doodles, shapes, wax |
 | `src/sections/` | the landing page sections |
 | `src/projects/` | the project boxes and their animated scenes |
+| `src/garden/` | the project garden: the linear algebra (`linalg.ts`), each idea (`views.ts`), the page |
 | `src/scribble/` | scribble mode and the sketchpad, including the AI client (`ai.ts`, `answers.ts`) |
 | `src/blog/`, `content/blog/` | the blog pages and posts |
 | `src/data/` | roles, wins, projects, skills and links: one source for the page and the AI |
 | `server/` | the AI endpoint, its knowledge, the contact form, the blog build step, the Docker server |
 | `content/ai/` | what the AI knows: CV, about-me, rules, repo notes, fallback answers, embeddings |
-| `tests/` | the Playwright smoke tests |
+| `tests/` | the Playwright tests: the pages work, and the garden's maths is right |
 | `netlify/functions/` | the same endpoints as Netlify Functions |
 | `legacy/` | the previous HTML/CSS/jQuery version, kept for reference |
 
