@@ -75,9 +75,12 @@ export function CrayonDrawing({
     const svg = svgRef.current;
     if (!svg || !play || !ready) return;
 
-    if (reducedMotion || instant) {
+    const showFinished = () => {
       svg.classList.add('crayon--static');
       onDoneRef.current?.();
+    };
+    if (reducedMotion || instant) {
+      showFinished();
       return;
     }
     svg.classList.remove('crayon--static');
@@ -86,6 +89,12 @@ export function CrayonDrawing({
     let cancelled = false;
 
     const draw = () => {
+      // already scrolled past: nobody would see it being drawn, so don't spend frames on it
+      const box = svg.getBoundingClientRect();
+      if (box.bottom < 0 || box.top > window.innerHeight) {
+        showFinished();
+        return;
+      }
       svg.querySelectorAll<SVGGElement>('[data-stroke]').forEach((g, i) => {
         const stroke = plan.strokes[i];
         if (!stroke) return;

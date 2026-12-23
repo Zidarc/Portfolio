@@ -6,24 +6,35 @@
 
 /** How long the page must be still before drawings start, in ms. */
 const SETTLE_MS = 160;
+/** How much of each frame starting them may take, in ms. */
+const BUDGET_MS = 4;
 
 let lastScroll = -Infinity;
 let timer = 0;
+let frame = 0;
 let listening = false;
 const waiting = new Set<() => void>();
 
-function flush() {
-  timer = 0;
-  const due = [...waiting];
-  waiting.clear();
-  due.forEach((start) => start());
+/** A long scroll leaves dozens waiting, and starting them all at once was a freeze: a few per frame instead. */
+function startSome() {
+  const from = performance.now();
+  for (const start of waiting) {
+    waiting.delete(start);
+    start();
+    if (performance.now() - from > BUDGET_MS) break;
+  }
+  if (waiting.size) frame = requestAnimationFrame(startSome);
+}
+
+function startIn(ms: number) {
+  clearTimeout(timer);
+  cancelAnimationFrame(frame);
+  timer = window.setTimeout(startSome, ms);
 }
 
 function onScroll() {
   lastScroll = performance.now();
-  if (!waiting.size) return;
-  clearTimeout(timer);
-  timer = window.setTimeout(flush, SETTLE_MS);
+  if (waiting.size) startIn(SETTLE_MS);
 }
 
 /** Run `start` as soon as the page isn't scrolling. Returns a function that cancels the wait. */
@@ -38,7 +49,6 @@ export function whenScrollSettles(start: () => void): () => void {
     return () => {};
   }
   waiting.add(start);
-  clearTimeout(timer);
-  timer = window.setTimeout(flush, SETTLE_MS - since);
+  startIn(SETTLE_MS - since);
   return () => waiting.delete(start);
 }
