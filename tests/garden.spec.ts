@@ -1,10 +1,11 @@
 /// <reference lib="dom" />
 import { expect, test } from '@playwright/test';
 import { projects } from '../src/data/projects.ts';
+import { arc, flying, FLIGHT, FOLD, landed, parts } from '../src/garden/bee.ts';
 import { petals } from '../src/garden/beds.ts';
 import { angleBetween, apply, apply3, det, dot, eigenSymmetric, eigenvectors, norm, scale, type Mat, type Vec, type Vec3 } from '../src/garden/linalg.ts';
 import { turn3 } from '../src/garden/lily.ts';
-import { beeAfter, beeRoute, hops, tries, views } from '../src/garden/views.ts';
+import { beeAfter, beeNow, beeRoute, hops, tries, views } from '../src/garden/views.ts';
 
 const view = (id: string) => views.find((v) => v.id === id)!;
 const E1: Vec = [1, 0];
@@ -41,6 +42,25 @@ test.describe('the maths the garden claims', () => {
       for (let k = 1; k < route.length; k++) expect(hops[route[k - 1]!]![route[k]!]).toBeGreaterThan(0);
       expect(route).toHaveLength(view('markov').knob.max + 1);
     });
+  });
+
+  test('the bee flies from petal to petal, over the flower, without a jump', () => {
+    const [a, b] = [beeNow(at(0, [46, 0]), 3).to, beeNow(at(1, [46, 0]), 3).to];
+    expect(arc(a, b, 0.5)[2]).toBeGreaterThan(Math.max(a[2], b[2]) + 0.2);
+    let last = landed(a, 0);
+    for (let s = 0; s <= FLIGHT + FOLD; s += 1 / 60) {
+      const now = flying(landed(a, 0), b, s);
+      expect(Math.hypot(...now.at.map((n, k) => n - last.at[k]!)), `${s} s`).toBeLessThan(0.12);
+      expect(Math.abs(now.heading - last.heading), `${s} s`).toBeLessThan(25);
+      last = now;
+    }
+    last.at.forEach((n, k) => expect(n).toBeCloseTo(b[k]!, 5));
+    expect(last.folded).toBeCloseTo(1, 2);
+  });
+
+  test('her parts are painted from the back to the front', () => {
+    const depths = parts(landed([0, 0, 0], 200), turn3(30, 46)).map((p) => p.depth);
+    expect(depths).toEqual([...depths].sort((x, y) => x - y));
   });
 
   test('turning the flower in 3D keeps lengths and right angles', () => {
@@ -129,6 +149,11 @@ test('the drawing can be moved by hand, and a matrix typed in', async ({ page, i
   };
   const slider = page.getByRole('slider');
 
+  await idea('Markov');
+  const hops = Number(await slider.inputValue());
+  await page.locator('.garden__tap').click();
+  await expect(slider).toHaveValue(String(hops + 1));
+
   await idea('Determinants');
   const cell = page.getByLabel('row 1, column 1');
   await cell.fill('0');
@@ -148,6 +173,13 @@ test('the drawing can be moved by hand, and a matrix typed in', async ({ page, i
   await drag(await middle('.garden__petal[aria-label="Tiny Fast"]'), 0, -120);
   expect(Number(await slider.inputValue())).toBeGreaterThan(10);
   await expect(page.locator('.garden__picked h2')).toHaveText(pickedBefore!);
+
+  // the bee's flower turns without making her hop
+  await idea('Markov');
+  const place = await page.locator('.garden__petal').first().getAttribute('style');
+  await drag(await middle('.garden__stage'), 80, 30);
+  await expect(slider).toHaveValue(String(hops));
+  expect(await page.locator('.garden__petal').first().getAttribute('style')).not.toBe(place);
 });
 
 test('the landing page has the four featured boxes, and a win links to its box in the garden', async ({ page }) => {

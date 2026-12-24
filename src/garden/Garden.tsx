@@ -11,12 +11,13 @@ import { useMediaQuery } from '../hooks/useMediaQuery.ts';
 import { ProjectGrid } from '../projects/ProjectGrid.tsx';
 import { startWarmup } from '../projects/warmup.ts';
 import { grainTile } from '../scribble/brush.ts';
+import { Bee } from './Bee.tsx';
 import { beds, petals } from './beds.ts';
 import { add, apply, diag, norm, scale, type Vec } from './linalg.ts';
 import { PETAL, PETAL_SEED, PETAL_SHAPE, STAR } from './petal.ts';
 import { css, move, point } from './transform.ts';
 import { useNumbers } from './useNumbers.ts';
-import { beeRoute, entry, fix, tries, views, type Art, type Place, type View } from './views.ts';
+import { beeNow, entry, fix, tries, views, type Art, type Place, type View } from './views.ts';
 import './garden.css';
 
 /** How long the first petal is alone before the rest turn out of it, in ms. */
@@ -117,8 +118,8 @@ function Labels({ view, places, picked, hovered }: { view: View; places: Place[]
   }
   return petals.map(({ project }, i) => {
     if (view.labels === 'picked' && i !== picked && i !== hovered) return null;
-    const { m, t } = places[i]!;
-    const tip = apply(m, [1, 0]);
+    const { m, t, name } = places[i]!;
+    const tip = name ?? apply(m, [1, 0]);
     const out: Vec = view.shape === 'star' ? [0, -1] : scale(1 / (norm(tip) || 1), tip);
     // names near the top and bottom of a flower sit side by side, so every other one steps back
     const gap = 0.05 + (view.labels === 'projects' && i % 2 ? 0.1 * out[1] ** 6 : 0);
@@ -136,7 +137,7 @@ function Labels({ view, places, picked, hovered }: { view: View; places: Place[]
 }
 
 /** How the view can be moved by hand, in words. */
-const handHint = (view: View) => (view.grips ? `Or pull the round handle${view.id === 'matrix' ? 's' : ''} in the drawing.` : view.spin ? 'Or grab the flower and turn it.' : null);
+const handHint = (view: View) => (view.id === 'markov' ? 'Or tap the bee. You can grab the flower and turn it, too.' : view.grips ? `Or pull the round handle${view.id === 'matrix' ? 's' : ''} in the drawing.` : view.spin ? 'Or grab the flower and turn it.' : null);
 
 /**
  * /garden: every project, as a petal. The petals are re-planted with one idea from linear algebra at a time
@@ -146,7 +147,7 @@ export function Garden() {
   const narrow = useMediaQuery('(max-width: 600px)');
   const reducedMotion = usePrefersReducedMotion();
   const [view, setView] = useState(views[0]!);
-  const { now, live, playing, stop, play, set, open: openAt, flick } = useNumbers({ x: view.knob.start, free: [] });
+  const { now, live, playing, stop, play, set, look, open: openAt, flick } = useNumbers({ x: view.knob.start, free: [] });
   const [picked, setPicked] = useState(() => petals.findIndex((p) => p.project.id === 'humsaya'));
   const [hovered, setHovered] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
@@ -226,14 +227,14 @@ export function Garden() {
     const to = under(e);
     d.at = to;
     if (d.grip >= 0) return set(knob, (n) => view.pull!(to, d.grip, n));
-    const [turned, tipped] = view.spin!(from, to);
+    const [turned = 0, ...rest] = view.spin!(from, to);
+    const tip = (free: readonly number[]) =>
+      free.map((n, k) => (k === 0 ? Math.min(TILT.max, Math.max(TILT.min, n + rest[k]!)) : n + rest[k]!));
+    if (!knob.round) return look(tip);
     const seconds = Math.max(1, e.timeStamp - d.time) / 1000;
     d.time = e.timeStamp;
     d.speed += (turned / seconds - d.speed) * 0.4; // (evened out: one shaky move shouldn't decide the flick)
-    set(knob, ({ x, free: [tilt, ...rest] }) => ({
-      x: x + turned,
-      free: tilt === undefined ? [] : [Math.min(TILT.max, Math.max(TILT.min, tilt + tipped)), ...rest],
-    }));
+    set(knob, ({ x, free }) => ({ x: x + turned, free: tip(free) }));
   };
   const onPointerEnd = (e: PointerEvent) => {
     const d = drag.current;
@@ -250,7 +251,7 @@ export function Garden() {
   const places = petals.map((_, i): Place => (open ? view.place(i, now, picked) : { m: diag(1), t: [0, 0] }));
   const { project, bed, colour } = petals[picked]!;
   const { name, matrix, note } = view.read(now, picked);
-  const bee = view.id === 'markov' ? places[beeRoute[picked]![now.x]!]! : null;
+  const solid = places[0]!.depth !== undefined;
   const hint = handHint(view);
 
   return (
@@ -298,7 +299,7 @@ export function Garden() {
               ref={stage}
               data-view={view.id}
               style={{ '--petal-shape': PETAL_SHAPE } as CSSProperties}
-              className={['garden__stage', live && 'is-live', open && 'is-open', view.shape === 'star' && 'is-stars', view.spin && 'is-loose'].filter(Boolean).join(' ')}
+              className={['garden__stage', live && 'is-live', open && 'is-open', view.shape === 'star' && 'is-stars', view.spin && 'is-loose', solid && 'is-solid'].filter(Boolean).join(' ')}
               onPointerDown={onPointerDown}
               onPointerMove={onPointerMove}
               onPointerUp={onPointerEnd}
@@ -340,10 +341,16 @@ export function Garden() {
               <div className="garden__labels" aria-hidden="true">
                 <Labels view={view} places={places} picked={picked} hovered={hovered} />
               </div>
-              {bee && (
-                <span className="garden__bee" aria-hidden="true" style={{ transform: `${move(apply(bee.m, [0.7, 0]))} translate(-50%, -50%)` }}>
-                  🐝
-                </span>
+              {open && view.id === 'markov' && (
+                <Bee
+                  {...beeNow(now, picked)}
+                  first={now.x === 0}
+                  onTap={() => {
+                    if (dragged.current) return;
+                    setTouring(false);
+                    set(knob, ({ x }) => ({ x: x === knob.max ? 0 : x + 1 }));
+                  }}
+                />
               )}
               {open &&
                 view.grips?.(now).map((at, i) => (

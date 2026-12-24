@@ -7,6 +7,8 @@ const OPENING = 1.9;
 /** Playing: degrees a second for a view that goes round, else seconds there and back. */
 const SPIN = 24;
 const THERE_AND_BACK = 7;
+/** Seconds between hops: time for the bee to land and look about. */
+const HOP = 1.35;
 /** A flick dies out over about this many seconds. */
 const FLICK = 0.7;
 
@@ -40,8 +42,11 @@ export function useNumbers(first: Numbers) {
       if (time >= start) {
         const x = at((time - start) / 1000);
         if (x === null) return setPlaying(false);
-        setLive(!inHops(knob));
-        setNow((n) => ({ ...n, x: inHops(knob) ? snap(knob, x) : x }));
+        // (nothing to do between hops, so nothing on the page is asked to change)
+        if (x !== latest.current.x) {
+          setLive(!inHops(knob));
+          setNow((n) => ({ ...n, x }));
+        }
       }
       frame.current = requestAnimationFrame(tick);
     };
@@ -51,10 +56,10 @@ export function useNumbers(first: Numbers) {
   const play = (knob: Knob, delay = 0, from = latest.current.x) => {
     const { min, max, round } = knob;
     if (round) return run(knob, delay, (s) => wrap(from + SPIN * s));
+    // hops only go forwards, and after the last one start again
+    if (inHops(knob)) return run(knob, delay, (s) => min + ((from - min + 1 + Math.floor(s / HOP)) % (max - min + 1)));
     const phase = Math.acos(1 - (2 * (from - min)) / (max - min));
-    // hops need time to be seen
-    const period = inHops(knob) ? (max - min) * 1.5 : THERE_AND_BACK;
-    run(knob, delay, (s) => min + ((max - min) * (1 - Math.cos(phase + (s * 2 * Math.PI) / period))) / 2);
+    run(knob, delay, (s) => min + ((max - min) * (1 - Math.cos(phase + (s * 2 * Math.PI) / THERE_AND_BACK))) / 2);
   };
 
   return {
@@ -73,12 +78,18 @@ export function useNumbers(first: Numbers) {
         return { ...next, x: knob.round && (next.x < 0 || next.x > 360) ? wrap(next.x) : next.x };
       });
     },
+    /** Look at it from somewhere else. It can carry on playing meanwhile. */
+    look: (change: (free: readonly number[]) => readonly number[]) => {
+      setLive(true);
+      setNow((n) => ({ ...n, free: change(n.free) }));
+    },
     /** Glide to a new view, then run it from `from` to `start`. */
     open: (knob: Knob, free: readonly number[], still: boolean) => {
       stop();
       setLive(false);
       setNow({ x: still ? knob.start : knob.from, free });
       if (still || knob.from === knob.start) return;
+      if (inHops(knob)) return run(knob, FLY, (s) => (s > (knob.start - knob.from) * HOP ? null : knob.from + Math.min(knob.start - knob.from, 1 + Math.floor(s / HOP))));
       const ease = (t: number) => t * t * (3 - 2 * t);
       run(knob, FLY, (s) => (s > OPENING + 0.1 ? null : knob.from + (knob.start - knob.from) * ease(Math.min(1, s / OPENING))));
     },

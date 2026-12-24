@@ -1,5 +1,5 @@
 import { inRings } from './beds.ts';
-import { apply3, scale, times, type Mat, type Mat3, type Vec, type Vec3 } from './linalg.ts';
+import { about, apply3, scale, scale3, times, type Mat, type Mat3, type Vec, type Vec3 } from './linalg.ts';
 
 /*
  * The flower in 3D. Each petal is still the one flat drawing: it's stood up in space, turned with a 3 x 3 rotation
@@ -19,30 +19,33 @@ const WIDE = 1.45;
 const SIZES = RINGS.map((r) => r.petals);
 
 /** Spin about the flower's own axis (z), then tip it towards you about the x-axis. Tilt 0 looks from the side, 90 from above. */
-export function turn3(spin: number, tilt: number): Mat3 {
-  const [c, s] = [Math.cos(spin * RAD), Math.sin(spin * RAD)];
-  const [p, q] = [Math.cos((tilt - 90) * RAD), Math.sin((tilt - 90) * RAD)];
-  return times(
-    [[1, 0, 0], [0, p, -q], [0, q, p]],
-    [[c, -s, 0], [s, c, 0], [0, 0, 1]],
-  );
+export const turn3 = (spin: number, tilt: number): Mat3 => times(about(0, tilt - 90), about(2, spin));
+
+/** The direction `round` degrees round the flower and `up` degrees above flat. */
+export const toward = (round: number, up: number): Vec3 => {
+  const [a, e] = [round * RAD, up * RAD];
+  return [Math.cos(e) * Math.cos(a), Math.cos(e) * Math.sin(a), Math.sin(e)];
+};
+
+/** A petal stood up in space, as it's seen: what's left of it on the screen, and how near its tip is. */
+export function standing(R: Mat3, round: number, up: number, size: number, wide = 1): { m: Mat; depth: number } {
+  const along = apply3(R, toward(round, up));
+  const across = apply3(R, toward(round + 90, 0));
+  return {
+    m: [scale(size, [along[0], wide * across[0]]), scale(size, [along[1], wide * across[1]])],
+    depth: size * along[2],
+  };
 }
 
 export function lily(i: number, R: Mat3): { m: Mat; depth: number } {
   const { ring, nth, of } = inRings(i, SIZES);
   const { up, size } = RINGS[ring]!;
   // each ring starts a bit further round, so petals fill the gaps of the ring below
-  const a = ((nth / of) * 360 + ring * 25) * RAD;
-  const e = up * RAD;
-  const along = apply3(R, [Math.cos(e) * Math.cos(a), Math.cos(e) * Math.sin(a), Math.sin(e)]);
-  const across = apply3(R, [-Math.sin(a), Math.cos(a), 0]);
-  return {
-    m: [scale(size, [along[0], WIDE * across[0]]), scale(size, [along[1], WIDE * across[1]])],
-    depth: size * along[2],
-  };
+  return standing(R, (nth / of) * 360 + ring * 25, up, size, WIDE);
 }
 
-const flat = (R: Mat3, at: Vec3): Vec => {
+/** Where a point in space is seen. */
+export const flat = (R: Mat3, at: Vec3): Vec => {
   const [x, y] = apply3(R, at);
   return [x, y];
 };
@@ -68,3 +71,19 @@ const SEEDS = Array.from({ length: 40 }, (_, k): Vec3 => {
   return [out * Math.cos(a), out * Math.sin(a), 0.16 - 2.6 * out * out];
 });
 export const seeds = (R: Mat3): Vec[] => SEEDS.map((at) => flat(R, at));
+
+// ---------- the open bloom, for the bee to walk on ----------
+
+/** How far its petals lift towards the tip, in degrees. */
+const CUP = 13;
+/** Further out than this there's hardly ever a petal to throw a shadow on. */
+const EDGE = 1;
+
+export const bloom = (R: Mat3, round: number, size: number) => standing(R, round, CUP, size);
+/** A point on (or beyond) one of its petals, this far from the middle. */
+export const spot = (round: number, out: number): Vec3 => scale3(out, toward(round, CUP));
+/** How high the bloom is at a point on the ground plan, or null beside it. */
+export function onBloom(x: number, y: number): number | null {
+  const out = Math.hypot(x, y);
+  return out > EDGE ? null : out * Math.tan(CUP * RAD);
+}

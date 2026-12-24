@@ -247,7 +247,7 @@
   transition-delay: calc(var(--i) * 14ms);
 }
 
-.garden__stage.is-live :is(.garden__petal, .garden__label, .garden__bee, .garden__grip) {
+.garden__stage.is-live :is(.garden__petal, .garden__label, .garden__grip) {
   transition: none;
 }
 
@@ -273,11 +273,11 @@
 }
 
 /* in 3D a petal in front has to hide the ones behind it, so it's cut out of paper of its own */
-[data-view='lily'] .garden__behind {
+.is-solid .garden__behind {
   z-index: 100;
 }
 
-[data-view='lily'] .garden__petal::before {
+.is-solid .garden__petal::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -285,7 +285,7 @@
   clip-path: var(--petal-shape);
 }
 
-[data-view='lily'].is-open .garden__petal.garden__petal .garden__leaf {
+.is-solid.is-open .garden__petal.garden__petal .garden__leaf {
   opacity: 1;
 }
 
@@ -307,13 +307,11 @@
 }
 
 .garden__label,
-.garden__bee,
 .garden__grip {
   transition: transform 0.95s cubic-bezier(0.3, 0.9, 0.3, 1);
 }
 
-.garden__label,
-.garden__bee {
+.garden__label {
   position: absolute;
   top: 50%;
   left: 50%;
@@ -340,14 +338,42 @@
   line-height: 1.1;
 }
 
+/* readable across the stem */
+.is-solid .garden__label {
+  text-shadow: 0 0 3px var(--paper), 0 0 3px var(--paper), 0 0 5px var(--paper);
+}
+
 .garden__label.is-picked {
   color: var(--ink);
   text-decoration: underline wavy var(--crayon-red);
   text-underline-offset: 3px;
 }
 
+/* she flies over everything, names included */
 .garden__bee {
-  font-size: 1.7rem;
+  --bee-dark: var(--crayon-graphite);
+  --bee-shadow: #4a3420;
+  position: absolute;
+  inset: 0;
+  z-index: 201;
+  pointer-events: none;
+}
+
+:root[data-theme='dark'] .garden__bee {
+  --bee-dark: #17201c;
+  --bee-shadow: #000;
+}
+
+.garden__tap {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--petal) * 0.42);
+  min-width: 44px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  pointer-events: auto;
+  cursor: pointer;
 }
 
 /* a round handle to pull. Its ring is small; the part that takes a finger is 44px */
@@ -586,7 +612,6 @@
 @media (prefers-reduced-motion: reduce) {
   .garden__petal,
   .garden__label,
-  .garden__bee,
   .garden__grip,
   .garden__petal .crayon {
     transition: none;

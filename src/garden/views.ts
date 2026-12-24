@@ -2,10 +2,11 @@ import { createRng } from '../crayon/random.ts';
 import { projects } from '../data/projects.ts';
 import { beds, inRings, petals } from './beds.ts';
 import {
-  add, angleBetween, apply, det, diag, direction, dot, eigenSymmetric, eigenvectors, mul, norm, rotation, scale, step, straighten,
-  transpose, type Mat, type Vec,
+  add, add3, angleBetween, apply, det, diag, direction, dot, eigenSymmetric, eigenvectors, mul, norm, rotation, scale, step, straighten,
+  transpose, type Mat, type Mat3, type Vec, type Vec3,
 } from './linalg.ts';
-import { lily, seeds, stem, turn3 } from './lily.ts';
+import { STANDS } from './bee.ts';
+import { bloom, flat, lily, seeds, spot, stem, turn3 } from './lily.ts';
 
 /*
  * One petal is one project. A view re-plants the same petals using one idea from linear algebra, with one number
@@ -33,10 +34,13 @@ export const hops = toolVectors.map((u, j) => {
   return weights.map((w) => w / total);
 });
 
+/** The odds of where she is, hop by hop, for each petal she can start on: worked out once, then looked up. */
+const odds = petals.map((_, start) => [petals.map((_, i) => Number(i === start))]);
+
 export function beeAfter(n: number, start: number): number[] {
-  let x = petals.map((_, i) => Number(i === start));
-  for (let k = 0; k < n; k++) x = step(hops, x);
-  return x;
+  const known = odds[start]!;
+  while (known.length <= n) known.push(step(hops, known.at(-1)!));
+  return known[n]!;
 }
 
 /** One flight of the bee, hop by hop: each hop is a throw of the dice, weighted by the column she's on. */
@@ -59,6 +63,8 @@ export interface Place {
   t: Vec;
   /** How near it is to you, for the view in 3D. */
   depth?: number;
+  /** Where its name goes, if that isn't just past its tip: from the same point as the petal. */
+  name?: Vec;
 }
 
 export interface Line {
@@ -113,8 +119,8 @@ export interface View {
   art?: (now: Numbers, picked: number) => Art;
   /** The matrix being used right now, and what it says about the picked project. */
   read: (now: Numbers, picked: number) => { name: string; matrix?: readonly (readonly number[])[]; note: string };
-  /** Dragging anywhere from one point to another adds this much to x, and to the first free number. */
-  spin?: (from: Vec, to: Vec) => Vec;
+  /** Dragging anywhere from one point to another adds this much to x, and to each free number (a tilt first). */
+  spin?: (from: Vec, to: Vec) => readonly number[];
   /** Handles to pull instead: where they are, and what pulling one to a point sets. */
   grips?: (now: Numbers) => Vec[];
   pull?: (to: Vec, grip: number, now: Numbers) => Partial<Numbers>;
@@ -186,6 +192,19 @@ const SQUASH = 0.55;
 /** Symmetric, with eigenvectors along the second petal and at right angles to it: Q D Q^T. */
 const Q = rotation(TURN);
 const wind = (x: number): Mat => mul(mul(Q, diag(1 + 0.22 * x, 1 - SQUASH * x)), transpose(Q));
+
+// -- bee --
+
+const BLOOM_AT: Vec = [0, 0.04];
+/** The likelier she's on it, the longer the petal. (The small power: 1 in 16 still has to look like a petal.) */
+const likely = (p: number) => 0.28 + 0.97 * p ** 0.27;
+
+/** Which petal she's on now, where on it she stands, and how the flower is turned. */
+export function beeNow({ x, free: [tilt = 0, turn = 0] }: Numbers, picked: number): { to: Vec3; R: Mat3; at: Vec } {
+  const i = beeRoute[picked]![x]!;
+  const size = likely(beeAfter(x, picked)[i]!);
+  return { to: add3(spot(i * TURN, 0.66 * size), [0, 0, STANDS]), R: turn3(turn, tilt), at: BLOOM_AT };
+}
 
 // -- sunflower --
 
@@ -273,7 +292,7 @@ export const views: View[] = [
       matrix: rotation(i * TURN + x),
       note: `${nameOf(i)} is the first petal turned by ${fix((i * TURN + x) % 360, 1)}°.`,
     }),
-    spin: (from, to) => [((direction(to) - direction(from) + 540) % 360) - 180, 0],
+    spin: (from, to) => [((direction(to) - direction(from) + 540) % 360) - 180],
   },
   {
     id: 'lily',
@@ -446,12 +465,23 @@ export const views: View[] = [
     id: 'markov',
     idea: 'Markov chains',
     title: 'Where the bee goes',
-    say: 'A bee hops between projects, more often to ones built with the same tools. The bigger the petal, the likelier she’s on it. Pick any petal to start from: after enough hops the flower always settles into the same shape.',
+    say: 'A bee hops between projects, more often to ones built with the same tools. The bigger the petal, the likelier she’s on it. Pick any petal to start from: after enough hops the flower always settles into the same shape. Her wings are the petal drawing again, times four matrices of their own.',
     knob: { label: 'hops', min: 0, max: HOPS, step: 1, from: 0, start: 4 },
     labels: 'projects',
-    clear: 1,
-    place: (i, { x }, picked) => ({ m: mul(rotation(i * TURN), diag(0.25 + Math.cbrt(beeAfter(x, picked)[i]!))), t: HERE }),
-    art: () => ({ dots: heart }),
+    free: [46, 0],
+    place: (i, { x, free: [tilt = 0, turn = 0] }, picked) => {
+      const R = turn3(turn, tilt);
+      const size = likely(beeAfter(x, picked)[i]!);
+      return { ...bloom(R, i * TURN, size), t: BLOOM_AT, name: flat(R, spot(i * TURN, Math.max(size, 1.04))) };
+    },
+    art: ({ free: [tilt = 0, turn = 0] }) => {
+      const R = turn3(turn, tilt);
+      return {
+        // (from a little way down, or its top would show between the seeds)
+        lines: [{ pts: stem(R)[0]!.slice(3).map((p) => add(p, BLOOM_AT)), colour: GREEN, look: 'bold' }],
+        dots: seeds(R).map((p) => ({ at: add(p, BLOOM_AT), r: 0.013, colour: 'var(--crayon-brown)' })),
+      };
+    },
     read: ({ x }, picked) => {
       const now = beeAfter(x, picked);
       const top = now.indexOf(Math.max(...now));
@@ -463,6 +493,7 @@ export const views: View[] = [
             : `${x} ${x === 1 ? 'hop' : 'hops'} after ${nameOf(picked)}, she’s most likely on ${nameOf(top)} (${fix(now[top]! * 100, 0)}%). This time she’s on ${nameOf(beeRoute[picked]![x]!)}.`,
       };
     },
+    spin: (from, to) => [0, -70 * (to[1] - from[1]), 100 * (to[0] - from[0])],
   },
   {
     id: 'angle',

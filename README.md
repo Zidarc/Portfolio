@@ -41,7 +41,7 @@ A tour goes through all of them. The matrices shown are the ones that place the 
 | Gram–Schmidt | the leaning beds straighten to right angles |
 | eigenvectors | wind turns every petal except those on two lines |
 | complex eigenvalues | one matrix, applied again and again, grows a sunflower |
-| Markov chains | a bee hops between projects that share tools, and settles into a steady state |
+| Markov chains | a bee in 3D flies between projects that share tools, and the flower settles into a steady state |
 | angle and orthogonality | projects become stars, joined when their tools are alike |
 | Fourier series | the flower's outline, built from waves |
 | quadratic forms | petals on a pond, where the ripples are ellipses |
