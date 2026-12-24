@@ -56,7 +56,7 @@ export function Stem({ knob, x, live, moving, watch, onGrab, onSlide, onLetGo, o
   const letGo = (e: PointerEvent) => {
     if (grab.current?.id !== e.pointerId) return;
     grab.current = null;
-    input.current!.focus({ preventScroll: true }); // (so the arrow keys go on from here)
+    if (e.pointerType === 'mouse') input.current!.focus({ preventScroll: true }); // (so the arrow keys go on from here)
     onLetGo();
   };
 

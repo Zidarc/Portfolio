@@ -401,6 +401,8 @@ test('the ladybird goes where the finger goes, and ends on a whole number', asyn
   const hops = Number(await page.locator('output').textContent());
   expect(hops).toBeGreaterThan(6);
   await expect(page.getByRole('slider')).toHaveValue(String(hops));
+  // the ring round her is for the keyboard
+  expect(await page.locator('.garden__ladybird').evaluate((el) => getComputedStyle(el, '::before').outlineStyle)).toBe('none');
   if (!isMobile) {
     await page.keyboard.press('ArrowDown'); // the keyboard goes on from there
     await expect(page.getByRole('slider')).toHaveValue(String(hops - 1));
