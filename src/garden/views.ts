@@ -449,7 +449,7 @@ export const views: View[] = [
     say: 'A bee hops between projects, more often to ones built with the same tools. The bigger the petal, the likelier she’s on it. Pick any petal to start from: after enough hops the flower always settles into the same shape.',
     knob: { label: 'hops', min: 0, max: HOPS, step: 1, from: 0, start: 4 },
     labels: 'projects',
-    clear: 0.86,
+    clear: 1,
     place: (i, { x }, picked) => ({ m: mul(rotation(i * TURN), diag(0.25 + Math.cbrt(beeAfter(x, picked)[i]!))), t: HERE }),
     art: () => ({ dots: heart }),
     read: ({ x }, picked) => {
