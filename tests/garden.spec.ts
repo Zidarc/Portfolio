@@ -344,18 +344,18 @@ test('a finger on the flower moves the flower, and next to it the page', async (
   await expect.poll(scrolled).toBeGreaterThan(10);
 });
 
-test('nothing on the first screen covers a button or runs off the side, on a small phone or a tablet', async ({ page, isMobile }) => {
+test('nothing on the first screen covers a button or runs off the side, whatever the window', async ({ page, isMobile }) => {
   test.skip(isMobile, 'it brings its own sizes');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/garden');
   const boxes = (selector: string) =>
     page.locator(selector).evaluateAll((all) => all.map((el) => el.getBoundingClientRect()).filter((r) => r.width).map(({ left, right, top, bottom }) => ({ left, right, top, bottom })));
-  for (const width of [360, 820]) {
-    await page.setViewportSize({ width, height: width * 1.7 });
+  for (const [width, height] of [[360, 612], [820, 1394], [950, 900], [1366, 641], [1440, 900]] as const) {
+    await page.setViewportSize({ width, height });
     for (const id of ['matrix', 'gram-schmidt', 'basis', 'rotation', 'spiral', 'waves']) {
       await idea(page, id);
       await page.waitForTimeout(300);
-      const [names, tries, others] = [await boxes('.garden__label'), await boxes('.garden__tries button'), await boxes('.garden__play, .garden__picked')];
+      const [names, tries, others] = [await boxes('.garden__label'), await boxes('.garden__tries button'), await boxes('.garden__play, .garden__picked' + (width > 900 ? ', .garden__ideas button' : ''))];
       for (const r of [...names, ...tries]) {
         expect(r.left, `${id} at ${width}`).toBeGreaterThanOrEqual(0);
         // (4: the bit of paper round a name)
@@ -363,6 +363,40 @@ test('nothing on the first screen covers a button or runs off the side, on a sma
       }
     }
   }
+});
+
+test('the first screen is exactly as high as the window, and the flower stays clear of the buttons', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'it brings its own sizes');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/garden');
+  await expect(page.locator('.garden__stage')).toHaveAttribute('data-view', 'lily');
+  for (const [width, height] of [[1024, 600], [950, 900], [1366, 641], [1536, 730], [2560, 1300], [390, 664]] as const) {
+    await page.setViewportSize({ width, height });
+    const box = async (selector: string) => (await page.locator(selector).last().boundingBox())!;
+    const hero = await box('.garden__hero');
+    expect([hero.y, hero.height], `${width} x ${height}`).toEqual([0, height]);
+    const [ideas, picked, stage] = [await box('.garden__ideas'), await box('.garden__picked'), await box('.garden__stage')];
+    for (const b of [ideas, picked]) expect(b.y + b.height, `${width} x ${height}`).toBeLessThanOrEqual(height);
+    if (width > 900) expect(stage.x, `${width} x ${height}`).toBeGreaterThanOrEqual(ideas.x + ideas.width);
+  }
+});
+
+test('a link into the paper lands where it points, the first time too', async ({ page }) => {
+  // (72: the space the sections keep above them)
+  const off = (id: string, from: number) => page.evaluate(([i, f]) => Math.abs((document.getElementById(i)?.getBoundingClientRect().top ?? NaN) - f), [id, from] as const);
+  await page.goto('/garden');
+  for (const again of [false, true]) {
+    await page.locator('.garden__about h2 a').click();
+    await expect.poll(() => off('about-lily', 72), { message: `again: ${again}` }).toBeLessThan(3);
+    await page.waitForTimeout(800);
+    expect(await off('about-lily', 72)).toBeLessThan(3);
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  }
+  await page.goto('/');
+  await page.goto('/garden#clues');
+  await expect.poll(() => off('clues', 0)).toBeLessThan(3);
+  await page.waitForTimeout(800);
+  expect(await off('clues', 0)).toBeLessThan(3);
 });
 
 test('a mouse let go outside the flower has let go', async ({ page, isMobile }) => {

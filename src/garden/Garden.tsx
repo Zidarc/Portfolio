@@ -18,6 +18,7 @@ import { Cat } from './Cat.tsx';
 import { mixed, swapped } from './colour.ts';
 import { Drawing } from './Drawing.tsx';
 import { add, apply, diag, norm, scale, type Vec } from './linalg.ts';
+import { jumpToLinked } from './jump.ts';
 import { Moving } from './Moving.tsx';
 import { PETAL, PETAL_SEED, PETAL_SHAPE, PETAL_TOUCH_SHAPE, STAGE_HIGH, STAR } from './petal.ts';
 import { Plant, Seeds } from './Plant.tsx';
@@ -194,6 +195,7 @@ interface Drag {
  */
 export function Garden() {
   const narrow = useMediaQuery('(max-width: 600px)');
+  const big = useMediaQuery('(min-width: 1600px) and (min-height: 850px)');
   /** The buttons are a row under the flower instead of a block beside it (garden.css). */
   const small = useMediaQuery('(max-width: 900px)');
   const reducedMotion = usePrefersReducedMotion();
@@ -274,7 +276,12 @@ export function Garden() {
   const showLinked = useRef(() => {});
   showLinked.current = () => {
     const next = linked();
-    if (!next) return setWanted((was) => was || toWords());
+    if (!next) {
+      if (!toWords()) return;
+      setWanted(true);
+      jumpToLinked(); // (if the paper isn't here yet, it does this when it comes)
+      return;
+    }
     show(next);
     hero.current!.scrollIntoView();
     // (without the # the same link works a second time)
@@ -519,7 +526,7 @@ export function Garden() {
               }}
             >
               <span className="sr-only">The project garden</span>
-              <CrayonText text={small ? 'The project garden' : 'The project\ngarden'} align="left" decorative tempo={3} capHeight={small ? 27 : 36} color="var(--crayon-green)" />
+              <CrayonText text={small ? 'The project garden' : 'The project\ngarden'} align="left" decorative tempo={3} capHeight={small ? 27 : big ? 46 : 36} color="var(--crayon-green)" />
             </button>
           </h1>
 

@@ -1,8 +1,9 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { CrayonText } from '../crayon/CrayonText.tsx';
 import { useMediaQuery } from '../hooks/useMediaQuery.ts';
 import { beds, petals } from '../garden/beds.ts';
 import { NIGHT } from '../garden/colour.ts';
+import { jumpToLinked } from '../garden/jump.ts';
 import { rotation } from '../garden/linalg.ts';
 import { Plant } from '../garden/Plant.tsx';
 import { find, secrets } from '../garden/secrets.ts';
@@ -60,13 +61,10 @@ function Idea({ id, x, children }: { id: string; x?: number; children: ReactNode
 export default function Paper({ inGarden }: { inGarden?: boolean }) {
   const narrow = useMediaQuery('(max-width: 600px)');
   const Title = inGarden ? 'h2' : 'h1';
-  const article = useRef<HTMLElement>(null);
-  // in the garden it arrives late: a link into it had nowhere to go yet
-  useEffect(() => {
-    if (location.hash) article.current!.querySelector(`[id="${CSS.escape(location.hash.slice(1))}"]`)?.scrollIntoView();
-  }, []);
+  // it arrives late: a link into it had nowhere to go yet
+  useEffect(jumpToLinked, []);
   return (
-    <article ref={article} className="paper">
+    <article className="paper">
       <header>
         <Title className="paper__title">
           <span className="sr-only">A Garden Planted with Matrices</span>

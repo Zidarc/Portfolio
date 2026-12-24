@@ -1,23 +1,22 @@
-/* wide enough for the flower to have the whole screen; what's under it keeps to the page's width */
+/* the flower has the whole screen, and everything else keeps to the same edges, above and below */
 .garden {
+  --edge: max(var(--gutter), (100vw - 2300px) / 2);
   padding-bottom: 5rem;
   /* (the lines behind the flower reach past the edges) */
   overflow-x: clip;
 }
 
-.garden > :not(.garden__hero) {
-  width: min(1400px, 100%);
-  margin-inline: auto;
-  padding-inline: var(--gutter);
+.garden > * {
+  padding-inline: var(--edge);
 }
 
 /* ---------- the first screen: the flower and the bee, and everything to play with around them ---------- */
 
-/* a little less than the screen, so the top of what's below shows */
+/* exactly the screen, whatever its size. What's in it is sized in em, so it grows with the screen */
 .garden__hero {
   position: relative;
   display: grid;
-  grid-template-columns: 12rem minmax(0, 1fr) 12rem;
+  grid-template-columns: 12em minmax(0, 1fr) 12em;
   grid-template-rows: auto auto minmax(0, 1fr) auto auto;
   grid-template-areas:
     'top top top'
@@ -26,10 +25,11 @@
     'ideas . about'
     'ideas . picked';
   gap: 0.6rem 1rem;
-  height: calc(100vh - 3rem);
-  height: calc(100svh - 3rem);
-  min-height: 560px;
-  padding: 0.9rem var(--gutter) 0.4rem;
+  height: 100vh;
+  height: 100svh;
+  min-height: 480px;
+  padding-block: 0.9rem;
+  font-size: clamp(0.95rem, min(2.1svh, 1.25vw), 1.75rem);
 }
 
 /* the flower is behind it all, as big as fits */
@@ -37,7 +37,7 @@
   grid-area: 1 / 1 / -1 / -1;
   display: grid;
   align-items: center;
-  margin: 0 calc(var(--gutter) * -1);
+  margin: 0 calc(var(--edge) * -1);
   container-type: size;
 }
 
@@ -72,7 +72,7 @@
 }
 
 .garden__theme .crayon {
-  width: 30px;
+  width: 1.9em;
 }
 
 /*
@@ -111,14 +111,14 @@
 }
 
 .garden__sky button:nth-child(1) .crayon {
-  width: 72px;
-  margin-top: 18px;
+  width: 4.5em;
+  margin-top: 1.1em;
 }
 
 /* the first cloud, turned round and made smaller by a diagonal matrix */
 .garden__sky button:nth-child(2) .crayon {
-  width: 72px;
-  margin-top: 4px;
+  width: 4.5em;
+  margin-top: 0.25em;
   transform: matrix(-0.73, 0, 0, 0.73, 0, 0);
 }
 
@@ -173,7 +173,7 @@
   display: grid;
   place-items: center;
   width: 100%;
-  height: clamp(54px, 9.4svh, 84px);
+  height: clamp(42px, 9.4svh, 130px);
   padding: 3px;
   border: 2px solid color-mix(in srgb, var(--ink-soft) 28%, transparent);
   border-radius: 14px 5px 12px 6px / 6px 12px 5px 14px;
@@ -215,7 +215,7 @@
 
 /* the middle of the stage is (0, 0); --petal is how long the first petal is on screen */
 .garden__stage {
-  --petal: min(100cqh / 2.5, (100cqw - 21rem) / 2.3);
+  --petal: min(100cqh / 2.5, (100cqw - 21em) / 2.3);
   position: relative;
   justify-self: center;
   width: calc(var(--petal) * 2.3);
@@ -457,7 +457,7 @@
   /* (a bit of paper, to be readable across the stem and the lines) */
   background: radial-gradient(closest-side, var(--paper) 75%, transparent);
   color: var(--ink-soft);
-  font-size: 0.95rem;
+  font-size: 0.95em;
   line-height: 1.1;
 }
 
@@ -585,9 +585,9 @@
 }
 
 .garden__about h2 {
-  max-width: 11rem;
+  max-width: 6.9em;
   margin: 0;
-  font-size: 1.6rem;
+  font-size: 1.6em;
   font-weight: 400;
   line-height: 1.1;
   text-align: right;
@@ -602,7 +602,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 1.15rem;
+  font-size: 1.15em;
 }
 
 .garden__cells {
@@ -639,7 +639,7 @@
 }
 
 .garden__tries button {
-  width: 44px;
+  width: 2.75em;
   padding: 2px;
   border: 2px solid color-mix(in srgb, var(--ink-soft) 28%, transparent);
   border-radius: 10px 5px 9px 6px / 6px 9px 5px 10px;
@@ -683,9 +683,9 @@
   grid-template-rows: auto minmax(0, 1fr) auto;
   justify-items: center;
   gap: 0.3rem;
-  width: 4rem;
-  max-height: 460px;
-  font-size: 1.25rem;
+  width: 3.2em;
+  max-height: 60svh;
+  font-size: 1.25em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -755,9 +755,9 @@
 
 .garden__play {
   display: grid;
-  width: 44px;
-  height: 44px;
-  padding: 9px;
+  width: max(44px, 2.2em);
+  height: max(44px, 2.2em);
+  padding: 0.45em;
   border: 2px solid var(--crayon-green);
   border-radius: 50% 46% 52% 48% / 48% 52% 47% 51%;
   background: color-mix(in srgb, var(--paper) 70%, transparent);
@@ -784,7 +784,7 @@
   border: 2.5px solid var(--petal-colour);
   border-radius: 16px 6px 14px 8px / 8px 14px 6px 16px;
   background: color-mix(in srgb, var(--petal-colour) 16%, var(--paper));
-  font-size: 1.25rem;
+  font-size: 1.25em;
   line-height: 1.3;
   text-align: center;
   text-decoration: none;
@@ -798,7 +798,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.6rem 1.5rem;
-  margin-top: 0.4rem;
+  margin-top: 1.5rem;
 }
 
 .garden__order {
@@ -833,10 +833,37 @@
   margin-top: 5rem;
 }
 
-/* it's long, so only the parts near the screen are laid out and painted */
-.garden__words .paper > * {
+/* it's long, so only the parts near the screen are laid out and painted, until a link goes into it (jump.ts) */
+.garden__words:not(.is-whole) .paper > * {
   content-visibility: auto;
   contain-intrinsic-block-size: auto 12rem;
+}
+
+/* not much wider than high: the flower keeps to the space between the buttons and the slider */
+@media (min-width: 901px) and (max-aspect-ratio: 7 / 4) {
+  .garden__stage {
+    --petal: min(100cqh / 2.5, (100cqw - 2 * var(--edge) - 18em) / 2.4);
+    left: 4em;
+  }
+}
+
+/* no room beside the flower: the names round it would lie under the buttons, and what reaches further out is smaller */
+@media (max-width: 1100px), (max-aspect-ratio: 31 / 20) {
+  .garden__stage:is([data-view='spiral'], [data-view='angle']) {
+    scale: 0.82;
+  }
+
+  .garden__stage:is([data-view='basis'], [data-view='gram-schmidt']) {
+    scale: 0.76;
+  }
+
+  .garden__stage[data-view='quadratic'] {
+    scale: 0.92;
+  }
+
+  .garden__stage:not(.is-stars) .garden__label:not(.is-bed) {
+    display: none;
+  }
 }
 
 @media (max-width: 900px) {
@@ -851,6 +878,7 @@
       'ideas ideas';
     gap: 0.3rem 0.6rem;
     padding-top: 0.6rem;
+    font-size: 1rem;
   }
 
   /* between the title and the buttons */
@@ -863,23 +891,6 @@
     --petal: min(100cqh / 2.7, (100cqw - 5rem) / 2.14);
     top: -1.2rem;
     left: -1.4rem;
-  }
-
-  .garden__stage:is([data-view='spiral'], [data-view='angle']) {
-    scale: 0.82;
-  }
-
-  .garden__stage:is([data-view='basis'], [data-view='gram-schmidt']) {
-    scale: 0.76;
-  }
-
-  .garden__stage[data-view='quadratic'] {
-    scale: 0.92;
-  }
-
-  /* no room beside the petals: the bee is on the picked one, and its name is on the button */
-  .garden__stage:not(.is-stars) .garden__label:not(.is-bed) {
-    display: none;
   }
 
   .garden__top {
