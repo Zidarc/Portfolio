@@ -1,4 +1,5 @@
 import { projects, type Bed, type Project } from '../data/projects.ts';
+import { mixed, type Mix } from './colour.ts';
 import type { Vec } from './linalg.ts';
 
 /* The petals (one is one project), which flower each belongs to, and its colour. */
@@ -9,7 +10,7 @@ export interface BedPlan {
   /** Coordinates of the flower, relative to whatever basis the bed is laid out with. */
   at: Vec;
   /** A linear combination: its colour is this much red, yellow and blue crayon. */
-  mix: readonly [number, number, number];
+  mix: Mix;
 }
 
 /** In colour order, so the whole bloom fades from one crayon to the next. */
@@ -29,13 +30,6 @@ export interface Petal {
   /** Which petal of its own flower it is, counted from the middle one (…, -1, 0, 1, …; halves if even). */
   fan: number;
   colour: string;
-}
-
-/** A linear combination of the three crayons, as CSS (so it turns to chalk at night by itself). */
-function mixed([red, yellow, blue]: BedPlan['mix']) {
-  const rest = yellow + blue;
-  const cool = `color-mix(in srgb, var(--crayon-yellow) ${rest ? (yellow / rest) * 100 : 0}%, var(--crayon-blue))`;
-  return `color-mix(in srgb, var(--crayon-red) ${red * 100}%, ${cool})`;
 }
 
 export const petals: Petal[] = beds.flatMap((bed) => {

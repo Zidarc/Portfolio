@@ -27,29 +27,57 @@
   width: 30px;
 }
 
+/*
+ * Crayon to chalk is one matrix here (NIGHT in colour.ts): these are what it makes of the day's crayons in
+ * tokens.css. tests/garden.spec.ts works them out again.
+ */
+:root:root[data-theme='dark'] {
+  --crayon-red: #f69a91;
+  --crayon-orange: #f6ad78;
+  --crayon-yellow: #f0d37a;
+  --crayon-green: #9dd6a1;
+  --crayon-blue: #9bbdf3;
+  --crayon-purple: #c1a7e1;
+  --crayon-pink: #f0afcf;
+  --crayon-brown: #cdae8e;
+}
+
 /* the sky over the garden, in the empty corner beside the title */
 .garden__sky {
   position: absolute;
   top: 4.2rem;
   right: calc(var(--gutter) + 5rem);
+  z-index: 1;
   display: flex;
   align-items: flex-end;
   gap: 1.4rem;
-  pointer-events: none;
 }
 
-.garden__sky .crayon:nth-child(1) {
+.garden__sky button {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.garden__sky button:active {
+  scale: 0.94;
+}
+
+.garden__sky button:nth-child(1) .crayon {
   width: 104px;
   margin-bottom: 46px;
 }
 
-.garden__sky .crayon:nth-child(2) {
+.garden__sky button:nth-child(2) .crayon {
   width: 158px;
 }
 
-.garden__sky .crayon:nth-child(3) {
-  width: 76px;
-  margin-bottom: 78px;
+/* the first cloud, turned round and made smaller by a diagonal matrix */
+.garden__sky button:nth-child(3) .crayon {
+  width: 104px;
+  margin-bottom: 70px;
+  transform: matrix(-0.73, 0, 0, 0.73, 0, 0);
 }
 
 .garden__title {
@@ -62,6 +90,22 @@
   width: auto;
 }
 
+.garden__lean {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transform-origin: 0 100%;
+  transition: transform 0.7s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+/* a shear: x goes to x + 0.32 y */
+.garden__lean.is-leaning {
+  transform: matrix(1, 0, -0.32, 1, 0, 0);
+}
+
 .garden__title--small {
   margin: 4rem 0 0;
 }
@@ -70,6 +114,37 @@
   max-width: 62ch;
   margin: 0 0 1.5rem;
   color: var(--ink-soft);
+}
+
+.garden__lead a {
+  color: var(--ink);
+  text-decoration: underline wavy var(--crayon-purple);
+  text-underline-offset: 5px;
+}
+
+.garden__order {
+  margin: 0.8rem 0 0;
+}
+
+.garden__order span {
+  display: block;
+  margin-top: 0.4rem;
+  color: var(--ink-soft);
+}
+
+.garden__order button {
+  padding: 0.25rem 0.8rem;
+  border: 2px solid color-mix(in srgb, var(--ink-soft) 40%, transparent);
+  border-radius: 14px 5px 12px 6px / 6px 12px 5px 14px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.garden__order button[aria-pressed='true'] {
+  border-color: var(--crayon-orange);
+  background: color-mix(in srgb, var(--crayon-orange) 14%, transparent);
 }
 
 .garden__tour {
@@ -374,6 +449,52 @@
   border-radius: 50%;
   pointer-events: auto;
   cursor: pointer;
+  /* (two quick taps are for the bee, not for zooming) */
+  touch-action: manipulation;
+}
+
+/* the middle of the flower: (0, 0) */
+.garden__origin {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--petal) * 0.26);
+  min-width: 32px;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  translate: -50% -50%;
+  cursor: pointer;
+}
+
+/* the cat map at work (Cat.tsx) */
+.garden__cat {
+  position: absolute;
+  inset: 0;
+  z-index: 202;
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+  width: max-content;
+  height: max-content;
+  margin: auto;
+  padding: 10px 10px 4px;
+  border: 0;
+  background: #fffdf6;
+  box-shadow: 0 4px 18px rgb(0 0 0 / 0.28);
+  color: #3a3836;
+  font: inherit;
+  font-size: 1.25rem;
+  rotate: -2deg;
+  cursor: pointer;
+  animation: garden-in 0.5s both;
+}
+
+.garden__cat canvas {
+  width: min(288px, calc(var(--petal) * 1.75));
+  image-rendering: pixelated;
 }
 
 /* a round handle to pull. Its ring is small; the part that takes a finger is 44px */
@@ -555,8 +676,22 @@
 }
 
 @media (max-width: 1100px) {
+  /* no corner free: a strip of sky above the title */
   .garden__sky {
-    display: none;
+    position: static;
+    justify-content: flex-end;
+    height: 84px;
+    margin-top: 0.4rem;
+  }
+
+  .garden__sky button:nth-child(1) .crayon,
+  .garden__sky button:nth-child(3) .crayon {
+    width: 72px;
+    margin-bottom: 14px;
+  }
+
+  .garden__sky button:nth-child(2) .crayon {
+    width: 104px;
   }
 
   .garden__plot {
@@ -613,11 +748,13 @@
   .garden__petal,
   .garden__label,
   .garden__grip,
+  .garden__lean,
   .garden__petal .crayon {
     transition: none;
   }
 
   .garden__behind,
+  .garden__cat,
   .garden__grip {
     animation: none;
   }

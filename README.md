@@ -4,7 +4,7 @@ A portfolio drawn in crayon. Every heading, doodle and outline on the page is dr
 scroll to it, the whole site is paper you can scribble on, and a sketchpad lets you ask an AI about me by
 writing questions on the sheet.
 
-**Live:** https://alihussain.codes · **Project garden:** [/garden](https://alihussain.codes/garden) · **Sketchpad:** [/draw](https://alihussain.codes/draw) · **Blog:** [/blog](https://alihussain.codes/blog)
+**Live:** https://alihussain.codes · **Project garden:** [/garden](https://alihussain.codes/garden) · **Paper:** [/paper](https://alihussain.codes/paper) · **Sketchpad:** [/draw](https://alihussain.codes/draw) · **Blog:** [/blog](https://alihussain.codes/blog)
 
 Built with React 19, TypeScript and Vite. There's no UI library, no canvas library and no animation library:
 the crayon is a small engine written from scratch that works out, pixel by pixel, where the wax goes.
@@ -31,12 +31,19 @@ Every project is a petal, and linear algebra does the planting. Pick an idea and
 Each idea plays by itself, has a slider, and most can be grabbed: spin the flower, pull an arrow, stretch a ripple.
 A tour goes through all of them. The matrices shown are the ones that place the petals on the page.
 
+**The paper** (`/paper`, also as a [PDF](public/a-garden-planted-with-matrices.pdf)) goes through everything on that page,
+from the crayon's wax to the bee's wings, and gives the matrix behind it. The garden's own code draws its figures.
+
+**The secrets:** the garden and the paper hide 16, each a piece of linear algebra (a cat map with Billo in it, a matrix that
+behaves like *i*, a petal storm that ends in a projection…). The ones you've found are the 1s on the diagonal of a 16 × 16
+matrix, so its determinant stays 0 until you have them all.
+
 | Idea | What it does |
 |---|---|
 | rotation matrices | one petal is drawn, the rest are rotations of it |
 | rotation in 3D | the petals stand up in space: a 3 × 3 rotation, then a projection onto the screen |
 | determinants | type or drag any 2 × 2 matrix, and the whole garden goes through it |
-| linear combinations | every petal's colour is a mix of three crayons |
+| linear combinations | every petal's colour is a mix of three crayons, and one matrix turns all of them into chalk at night |
 | basis and coordinates | flower beds on a grid you can lean |
 | Gram–Schmidt | the leaning beds straighten to right angles |
 | eigenvectors | wind turns every petal except those on two lines |
@@ -159,6 +166,7 @@ Copy `.env.example` to `.env.local` for the optional parts:
 To try the AI endpoint on its own: `node scripts/ask-test.mjs` (with `npm run dev` running).
 
 ```bash
+node scripts/paper-pdf.mjs   # print /paper to its PDF again after changing it (with `npm run dev` running)
 npm test          # Playwright smoke tests (desktop and phone), with practice AI answers; also run in CI
 ```
 
@@ -181,7 +189,8 @@ docker run -p 8080:8080 --env-file .env.local portfolio   # http://localhost:808
 | `src/crayon/` | the crayon engine: handwriting, doodles, shapes, wax |
 | `src/sections/` | the landing page sections |
 | `src/projects/` | the project boxes and their animated scenes |
-| `src/garden/` | the project garden: the linear algebra (`linalg.ts`), each idea (`views.ts`), the page |
+| `src/garden/` | the project garden: the linear algebra (`linalg.ts`), each idea (`views.ts`), the secrets (`secrets.ts`), the page |
+| `src/paper/` | the paper about the garden, and its figures |
 | `src/scribble/` | scribble mode and the sketchpad, including the AI client (`ai.ts`, `answers.ts`) |
 | `src/blog/`, `content/blog/` | the blog pages and posts |
 | `src/data/` | roles, wins, projects, skills and links: one source for the page and the AI |

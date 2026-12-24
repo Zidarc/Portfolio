@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { usePrefersReducedMotion } from '../crayon/usePrefersReducedMotion.ts';
 import { createRng } from '../crayon/random.ts';
 import { useTheme } from '../theme.ts';
-import { arc, FAR, FLIGHT, flying, FOLD, landed, parts, type Ink, type Part, type Pose } from './bee.ts';
+import { arc, FAR, FLIGHT, flying, FOLD, landed, LOOP, looping, parts, type Ink, type Part, type Pose } from './bee.ts';
 import { flat, onBloom } from './lily.ts';
 import { add, type Mat3, type Vec, type Vec3 } from './linalg.ts';
 import { PETAL } from './petal.ts';
@@ -142,9 +142,10 @@ function draw(ctx: CanvasRenderingContext2D, pose: Pose, trail: [Vec3, Vec3][], 
 
 /**
  * The bee over the garden. She flies to `to` whenever it changes. Everything she does is drawn on this one canvas,
- * so nothing else on the page is touched while she's in the air, and nothing runs once she's sitting.
+ * so nothing else on the page is touched while she's in the air, and nothing runs once she's sitting. Tapped while
+ * she's flying, she loops the loop.
  */
-export function Bee({ to, first, R, at, onTap }: { to: Vec3; first: boolean; R: Mat3; at: Vec; onTap: () => void }) {
+export function Bee({ to, first, R, at, onTap, onLoop }: { to: Vec3; first: boolean; R: Mat3; at: Vec; onTap: () => void; onLoop: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const theme = useTheme();
   const reducedMotion = usePrefersReducedMotion();
@@ -152,6 +153,9 @@ export function Bee({ to, first, R, at, onTap }: { to: Vec3; first: boolean; R: 
   const trail = useRef<[Vec3, Vec3][]>([]);
   /** How far along the newest flight she is, 0 to 1. */
   const done = useRef(1);
+  /** Seconds since she took off (null: she's sitting), and when in this flight she began a loop. */
+  const air = useRef<number | null>(null);
+  const loop = useRef<number | null>(null);
   const tools = useRef<{ ink: Colours; grain: CanvasPattern } | null>(null);
 
   const paint = useRef(() => {});
@@ -199,21 +203,35 @@ export function Bee({ to, first, R, at, onTap }: { to: Vec3; first: boolean; R: 
     let start = 0;
     const fly = (now: number) => {
       start ||= now;
-      const s = Math.min(FLIGHT + FOLD, (now - start) / 1000);
-      pose.current = flying(from, goal, s);
-      done.current = first ? 1 : progress(from.at, goal, pose.current.at);
+      const s = (now - start) / 1000;
+      const straight = flying(from, goal, s);
+      done.current = first ? 1 : progress(from.at, goal, straight.at);
+      pose.current = loop.current === null ? straight : looping(straight, (s - loop.current) / LOOP);
       paint.current();
-      if (s < FLIGHT + FOLD) frame = requestAnimationFrame(fly);
+      const flown = s >= Math.max(FLIGHT + FOLD, (loop.current ?? 0) + LOOP);
+      air.current = flown ? null : s;
+      if (!flown) frame = requestAnimationFrame(fly);
     };
+    air.current = 0;
+    loop.current = null;
     frame = requestAnimationFrame(fly);
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(frame);
+      air.current = null;
+    };
   }, [x, y, z, first, reducedMotion]);
+
+  const tap = () => {
+    if (air.current === null) return onTap();
+    loop.current ??= air.current;
+    onLoop();
+  };
 
   return (
     <div className="garden__bee" aria-hidden="true">
       <canvas ref={canvas} className="garden__art" />
       {/* where she lands, not where she is: moving anything but the canvas every frame would cost a style and layer check */}
-      <span className="garden__tap" onClick={onTap} style={{ transform: `${move(add(at, flat(R, to)))} translate(-50%, -50%)` }} />
+      <span className="garden__tap" onClick={tap} style={{ transform: `${move(add(at, flat(R, to)))} translate(-50%, -50%)` }} />
     </div>
   );
 }

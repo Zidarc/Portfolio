@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { Footer } from '../components/Footer.tsx';
 import { ThemeButton } from '../components/ThemeButton.tsx';
 import { CrayonDoodle } from '../crayon/CrayonDoodle.tsx';
@@ -10,14 +10,20 @@ import { useInView } from '../hooks/useInView.ts';
 import { useMediaQuery } from '../hooks/useMediaQuery.ts';
 import { ProjectGrid } from '../projects/ProjectGrid.tsx';
 import { startWarmup } from '../projects/warmup.ts';
-import { grainTile } from '../scribble/brush.ts';
+import { useTheme } from '../theme.ts';
 import { Bee } from './Bee.tsx';
 import { beds, petals } from './beds.ts';
+import { Cat } from './Cat.tsx';
+import { mixed, swapped } from './colour.ts';
+import { Drawing } from './Drawing.tsx';
 import { add, apply, diag, norm, scale, type Vec } from './linalg.ts';
 import { PETAL, PETAL_SEED, PETAL_SHAPE, STAR } from './petal.ts';
-import { css, move, point } from './transform.ts';
+import { find, isCat, secretIn } from './secrets.ts';
+import { Found, SecretMatrix } from './Secrets.tsx';
+import { Shower } from './Shower.tsx';
+import { css, move } from './transform.ts';
 import { useNumbers } from './useNumbers.ts';
-import { beeNow, entry, fix, tries, views, type Art, type Place, type View } from './views.ts';
+import { beeAfter, beeNow, entry, fix, tries, views, type Place, type View } from './views.ts';
 import './garden.css';
 
 /** How long the first petal is alone before the rest turn out of it, in ms. */
@@ -30,32 +36,14 @@ const DRAG = 5;
 const STAGE_HEIGHT = 2.5;
 /** The flower in 3D is seen from between the side and the top. */
 const TILT = { min: 4, max: 86 };
+/** How long the numbers have to stay on a secret, in ms: sliding past it doesn't count. */
+const SETTLE = 500;
+/** Views with nothing but seeds in the middle, so the middle can be tapped. */
+const SEEDED = ['rotation', 'eigen', 'waves'];
 
-/** The lines and seeds behind the petals. */
-function Drawing({ art }: { art: Art }) {
-  const id = useId();
-  const [tile] = useState(grainTile);
-  return (
-    <svg className="garden__art" viewBox="-170 -125 340 250" aria-hidden="true">
-      <defs>
-        <pattern id={`${id}g`} width="45" height="45" patternUnits="userSpaceOnUse">
-          <image href={tile} width="45" height="45" />
-        </pattern>
-        <mask id={`${id}m`} maskUnits="userSpaceOnUse" x="-170" y="-150" width="340" height="300">
-          <rect x="-170" y="-150" width="340" height="300" fill={`url(#${id}g)`} />
-        </mask>
-      </defs>
-      <g mask={`url(#${id}m)`}>
-        {art.lines?.map(({ pts, colour, look }, i) => (
-          <path key={i} className={look && `is-${look}`} d={`M${pts.map(point).join('L')}`} style={{ color: colour }} />
-        ))}
-        {art.dots?.map(({ at, r, colour }, i) => (
-          <circle key={i} cx={at[0] * 100} cy={-at[1] * 100} r={r * 100} style={{ fill: colour }} />
-        ))}
-      </g>
-    </svg>
-  );
-}
+/** The boxes in the order of the bee's steady state: how often she'd visit each if she never stopped. */
+const visits = beeAfter(200, 0);
+const favourites = petals.map((p, i) => ({ project: p.project, often: visits[i]! })).sort((a, b) => b.often - a.often).map((p) => p.project);
 
 type Rows = readonly (readonly number[])[];
 
@@ -146,12 +134,18 @@ const handHint = (view: View) => (view.id === 'markov' ? 'Or tap the bee. You ca
 export function Garden() {
   const narrow = useMediaQuery('(max-width: 600px)');
   const reducedMotion = usePrefersReducedMotion();
-  const [view, setView] = useState(views[0]!);
-  const { now, live, playing, stop, play, set, look, open: openAt, flick } = useNumbers({ x: view.knob.start, free: [] });
+  // (a link from the paper opens one idea: /garden#eigen)
+  const [view, setView] = useState(() => views.find((v) => location.hash === `#${v.id}`) ?? views[0]!);
+  const { now, live, playing, stop, play, set, look, open: openAt, flick } = useNumbers({ x: view.knob.start, free: view.free ?? [] });
   const [picked, setPicked] = useState(() => petals.findIndex((p) => p.project.id === 'humsaya'));
   const [hovered, setHovered] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
   const [touring, setTouring] = useState(false);
+  /** Touches of the title, the rainbow and the clouds. */
+  const [leaning, setLeaning] = useState(false);
+  const [swaps, setSwaps] = useState(0);
+  const [raining, setRaining] = useState(false);
+  const [byVisits, setByVisits] = useState(false);
   const tabs = useRef<HTMLUListElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const inView = useInView(stage, { once: false, rootMargin: '0px' });
@@ -201,6 +195,33 @@ export function Garden() {
 
   const { knob } = view;
 
+  // ---------- secrets (secrets.ts) ----------
+
+  const still = !playing && !touring;
+  useEffect(() => {
+    const id = secretIn(view.id, now, still);
+    if (!id) return;
+    const t = setTimeout(() => find(id), SETTLE);
+    return () => clearTimeout(t);
+  }, [view, now, still]);
+
+  const theme = useTheme();
+  const themes = useRef([theme]);
+  useEffect(() => {
+    if (themes.current.at(-1) !== theme) themes.current.push(theme);
+    if (themes.current.length > 2) find('inverse');
+  }, [theme]);
+
+  const rain = () => {
+    setRaining(true);
+    find('projection');
+  };
+  const goRound = () => {
+    if (dragged.current) return;
+    if (!reducedMotion) stage.current!.animate([{ rotate: '0deg' }, { rotate: '360deg' }], { duration: 1500, easing: 'cubic-bezier(0.5, 0, 0.3, 1)' });
+    find('origin');
+  };
+
   // ---------- by hand ----------
 
   /** The point under the pointer, in petals from the middle. */
@@ -249,7 +270,8 @@ export function Garden() {
   // ---------- what's shown ----------
 
   const places = petals.map((_, i): Place => (open ? view.place(i, now, picked) : { m: diag(1), t: [0, 0] }));
-  const { project, bed, colour } = petals[picked]!;
+  const { project, bed } = petals[picked]!;
+  const mix = swapped(bed.mix, swaps);
   const { name, matrix, note } = view.read(now, picked);
   const solid = places[0]!.depth !== undefined;
   const hint = handHint(view);
@@ -263,14 +285,37 @@ export function Garden() {
           </a>
           <ThemeButton className="garden__theme" />
         </header>
-        <div className="garden__sky" aria-hidden="true">
-          <CrayonDoodle name="cloud" decorative seed={5} delay={700} tempo={1.8} color="var(--crayon-blue)" />
-          <CrayonDoodle name="rainbow" decorative seed={8} delay={1100} tempo={1.8} />
-          <CrayonDoodle name="cloud" decorative seed={12} delay={1900} tempo={1.8} color="var(--crayon-blue)" />
+        <div className="garden__sky">
+          <button type="button" aria-label="A cloud" onClick={rain}>
+            <CrayonDoodle name="cloud" decorative seed={5} delay={700} tempo={1.8} color="var(--crayon-blue)" />
+          </button>
+          <button
+            type="button"
+            aria-label="The rainbow"
+            onClick={() => {
+              setSwaps((n) => n + 1);
+              find('permutation');
+            }}
+          >
+            <CrayonDoodle name="rainbow" decorative seed={8} delay={1100} tempo={1.8} />
+          </button>
+          {/* the first cloud again, times a matrix (garden.css) */}
+          <button type="button" aria-label="A small cloud" onClick={rain}>
+            <CrayonDoodle name="cloud" decorative seed={5} delay={1900} tempo={1.8} color="var(--crayon-blue)" />
+          </button>
         </div>
         <h1 className="garden__title">
-          <span className="sr-only">The project garden</span>
-          <CrayonText text="The project garden" decorative tempo={3} capHeight={narrow ? 30 : 52} color="var(--crayon-green)" />
+          <button
+            type="button"
+            className={`garden__lean ${leaning ? 'is-leaning' : ''}`}
+            onClick={() => {
+              setLeaning(!leaning);
+              find('shear');
+            }}
+          >
+            <span className="sr-only">The project garden</span>
+            <CrayonText text="The project garden" decorative tempo={3} capHeight={narrow ? 27 : 52} color="var(--crayon-green)" />
+          </button>
         </h1>
         <p className="garden__lead">
           Every petal is a project, and linear algebra does the planting. Each idea arranges the same {petals.length} petals
@@ -278,7 +323,7 @@ export function Garden() {
           <button type="button" className="garden__tour" onClick={() => (touring ? (stop(), setTouring(false)) : show(views[0]!, true))}>
             {touring ? 'stop the tour' : 'let it show you around'}
           </button>
-          .
+          . I wrote a <a href="/paper">small paper</a> on how all of it works, and not everything here is in plain sight.
         </p>
 
         <div className="garden__plot">
@@ -329,18 +374,20 @@ export function Garden() {
                         // (the stem is at 100: petals at the back go behind it)
                         zIndex: depth === undefined ? undefined : Math.round(100 + depth * 50),
                         '--i': i,
-                        '--petal-colour': p.colour,
+                        '--petal-colour': mixed(swapped(p.bed.mix, swaps)),
                       } as CSSProperties
                     }
                   >
-                    <CrayonDrawing className="garden__leaf" plan={PETAL} seed={PETAL_SEED} label="" decorative color={p.colour} />
-                    {view.shape === 'star' && <CrayonDrawing className="garden__star" plan={STAR} seed={PETAL_SEED} label="" decorative delay={i * 60} color={p.colour} />}
+                    <CrayonDrawing className="garden__leaf" plan={PETAL} seed={PETAL_SEED} label="" decorative color={mixed(swapped(p.bed.mix, swaps))} />
+                    {view.shape === 'star' && <CrayonDrawing className="garden__star" plan={STAR} seed={PETAL_SEED} label="" decorative delay={i * 60} color={mixed(swapped(p.bed.mix, swaps))} />}
                   </button>
                 );
               })}
               <div className="garden__labels" aria-hidden="true">
                 <Labels view={view} places={places} picked={picked} hovered={hovered} />
               </div>
+              {SEEDED.includes(view.id) && <button type="button" className="garden__origin" aria-label="The middle of the flower" onClick={goRound} />}
+              {open && view.id === 'matrix' && now.x === 1 && isCat(now.free) && <Cat />}
               {open && view.id === 'markov' && (
                 <Bee
                   {...beeNow(now, picked)}
@@ -350,6 +397,7 @@ export function Garden() {
                     setTouring(false);
                     set(knob, ({ x }) => ({ x: x === knob.max ? 0 : x + 1 }));
                   }}
+                  onLoop={() => find('loop')}
                 />
               )}
               {open &&
@@ -424,23 +472,45 @@ export function Garden() {
             </p>
           </section>
 
-          <section className="garden__picked" aria-label="Picked project" style={{ '--petal-colour': colour } as CSSProperties}>
+          <section className="garden__picked" aria-label="Picked project" style={{ '--petal-colour': mixed(mix) } as CSSProperties}>
             <h2>{project.name}</h2>
             <p>{project.tagline}</p>
             <p className="garden__mix">
-              its colour is a linear combination: {bed.mix[0]} red + {bed.mix[1]} yellow + {bed.mix[2]} blue
+              its colour is a linear combination: {mix[0]} red + {mix[1]} yellow + {mix[2]} blue
             </p>
             <a href={`#box-${project.id}`}>open its box ↓</a>
           </section>
         </div>
 
         <h2 className="garden__title garden__title--small">
+          <span className="sr-only">The secret matrix</span>
+          <CrayonText text="The secret matrix" decorative tempo={2.6} capHeight={narrow ? 28 : 42} color="var(--crayon-purple)" />
+        </h2>
+        <SecretMatrix />
+
+        <h2 className="garden__title garden__title--small">
           <span className="sr-only">Every project up close</span>
           <CrayonText text="Up close" decorative tempo={2.6} capHeight={narrow ? 30 : 42} color="var(--crayon-orange)" />
         </h2>
-        <ProjectGrid projects={projects} />
+        <p className="garden__order">
+          In what order?{' '}
+          <button type="button" aria-pressed={!byVisits} onClick={() => setByVisits(false)}>
+            mine
+          </button>{' '}
+          <button type="button" aria-pressed={byVisits} onClick={() => setByVisits(true)}>
+            the bee’s favourites first
+          </button>{' '}
+          <span>
+            {byVisits
+              ? 'The bee’s steady state, biggest number first. Search engines began by ordering web pages this way.'
+              : 'Putting a list in another order is multiplying it by a permutation matrix. This one is the identity.'}
+          </span>
+        </p>
+        <ProjectGrid projects={byVisits ? favourites : projects} />
       </main>
       <Footer />
+      <Found />
+      {raining && <Shower onDone={() => setRaining(false)} />}
     </>
   );
 }

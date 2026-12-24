@@ -6,6 +6,7 @@ import {
   transpose, type Mat, type Mat3, type Vec, type Vec3,
 } from './linalg.ts';
 import { STANDS } from './bee.ts';
+import { isFibonacci } from './secrets.ts';
 import { bloom, flat, lily, seeds, spot, stem, turn3 } from './lily.ts';
 
 /*
@@ -19,7 +20,7 @@ const nameOf = (i: number) => petals[i]!.project.name;
 
 // ---------- which projects are alike ----------
 
-const tools = [...new Set(projects.flatMap((p) => p.stack))];
+export const tools = [...new Set(projects.flatMap((p) => p.stack))];
 /** Each project as a vector: a 1 for every tool it uses. */
 const toolVectors = petals.map(({ project }) => tools.map((t) => Number(project.stack.includes(t))));
 
@@ -277,6 +278,28 @@ export const tries: { name: string; free: readonly number[] }[] = [
   { name: 'squash', free: [0.8, 0.8, 0.4, 0.4] },
 ];
 
+/** Squares with sides 1, 1, 2, 3, 5, 8, 13, 21, each along the whole side of the ones before it, and a quarter turn in each. */
+function goldenSpiral(): Line[] {
+  let [left, bottom, right, top] = [0, 0, 1, 1];
+  const squares: Vec[][] = [];
+  const spiral: Vec[] = [];
+  for (let k = 0; k < 8; k++) {
+    // the first two are 1 by 1; after that they go on at the right, the top, the left, the bottom
+    const way = (k + 3) % 4;
+    const s = k === 0 ? 1 : way % 2 ? right - left : top - bottom;
+    const [x, y] = k === 0 ? [0, 0] : ([[right, bottom], [left, top], [left - s, bottom], [left, bottom - s]] as const)[way]!;
+    squares.push([[x, y], [x + s, y], [x + s, y + s], [x, y + s], [x, y]]);
+    const middle: Vec = ([[x, y + s], [x, y], [x + s, y], [x + s, y + s]] as const)[way]!;
+    for (let q = 0; q <= 12; q++) spiral.push(add(middle, scale(s, apply(rotation(90 * (way - 1) + 7.5 * q), E1))));
+    [left, bottom, right, top] = [Math.min(left, x), Math.min(bottom, y), Math.max(right, x + s), Math.max(top, y + s)];
+  }
+  const placed = (v: Vec) => scale(2.9 / (right - left), add(v, [-(left + right) / 2, -(bottom + top) / 2]));
+  return [
+    ...squares.map((pts): Line => ({ pts: pts.map(placed), colour: INK, look: 'faint' })),
+    { pts: spiral.map(placed), colour: 'var(--crayon-orange)', look: 'bold' },
+  ];
+}
+
 export const views: View[] = [
   {
     id: 'rotation',
@@ -338,6 +361,7 @@ export const views: View[] = [
           ...eigenvectors(partly(now)).map((v): Line => ({ pts: [scale(-1.3, v), scale(1.3, v)], colour: INK, look: 'dashed' })),
           arrow(e1, RED),
           arrow(e2, BLUE),
+          ...(isFibonacci(now.free) ? goldenSpiral() : []),
         ],
       };
     },

@@ -1,0 +1,361 @@
+/* /paper: set like a printed paper, but drawn on by the garden */
+
+.paper,
+.paper__top {
+  width: min(760px, 100%);
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+.paper__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 0.9rem;
+}
+
+.paper__theme {
+  padding: 0.3rem;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.paper__theme .crayon {
+  width: 28px;
+}
+
+.paper {
+  padding-bottom: 5rem;
+  counter-reset: section figure;
+  font-family: Cambria, 'Iowan Old Style', 'Noto Serif', Georgia, serif;
+  font-size: 1.08rem;
+  line-height: 1.62;
+}
+
+.paper a,
+.paper__top a {
+  color: inherit;
+  text-decoration: underline wavy var(--crayon-green);
+  text-underline-offset: 5px;
+}
+
+.paper header {
+  text-align: center;
+}
+
+.paper h1 {
+  margin: 2rem 0 0.8rem;
+  font-size: inherit;
+}
+
+.paper h1 .crayon {
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+.paper__by {
+  margin: 0 0 0.6rem;
+}
+
+.paper__abstract {
+  margin: 1.4rem clamp(0rem, 5vw, 2.6rem) 0;
+  font-size: 0.97em;
+  text-align: left;
+}
+
+.paper h2 {
+  margin: 2.4rem 0 0.7rem;
+  font-size: 1.4rem;
+  line-height: 1.25;
+}
+
+.paper h2:not(.is-plain) {
+  counter-increment: section;
+}
+
+.paper h2:not(.is-plain)::before {
+  content: counter(section) '\2002';
+  color: var(--ink-green);
+}
+
+.paper p {
+  margin: 0 0 0.9rem;
+}
+
+.paper :is(sup, sub) {
+  font-size: 0.72em;
+  line-height: 0;
+}
+
+/* ---------- maths ---------- */
+
+.eq {
+  margin: 0.2rem 0 1.1rem;
+  text-align: center;
+}
+
+/* a matrix: brackets are two borders with round corners */
+.mx {
+  display: inline-grid;
+  gap: 0 0.7em;
+  margin: 0.15em 0.1em;
+  padding: 0 0.45em;
+  border: solid currentColor;
+  border-width: 0 1.6px;
+  border-radius: 0.5em;
+  font-size: 0.92em;
+  line-height: 1.3;
+  text-align: center;
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+}
+
+.frac,
+.sum {
+  display: inline-grid;
+  line-height: 1.25;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.frac {
+  margin: 0 0.15em;
+  font-size: 0.92em;
+}
+
+.frac > :first-child {
+  padding: 0 0.3em 0.1em;
+  border-bottom: 1.3px solid currentColor;
+}
+
+.sum {
+  font-size: 0.72em;
+  line-height: 1.1;
+}
+
+.sum > :nth-child(2) {
+  font-size: 2.1em;
+  line-height: 1;
+}
+
+/* ---------- figures ---------- */
+
+.paper figure {
+  margin: 0.4rem auto 1.4rem;
+  max-width: 24rem;
+  counter-increment: figure;
+  break-inside: avoid;
+}
+
+.paper__figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem 1.6rem;
+  margin: 1rem 0 0.6rem;
+}
+
+.paper__figures figure {
+  width: 100%;
+  margin: 0 0 0.6rem;
+}
+
+.paper figcaption {
+  font-size: 0.9em;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.paper figcaption::before {
+  content: 'Figure ' counter(figure) '. ';
+  font-weight: 700;
+}
+
+.paper__try {
+  white-space: nowrap;
+}
+
+.garden__art.plant {
+  position: static;
+  display: block;
+  width: 100%;
+  height: auto;
+  translate: none;
+  overflow: hidden;
+}
+
+.plant :is(path, text) {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.plant text {
+  fill: var(--ink);
+  font-size: 15px;
+  font-style: italic;
+}
+
+#petal path,
+#star path {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#petal .plant__fill {
+  fill: var(--fill, color-mix(in srgb, currentColor 22%, transparent));
+  stroke: none;
+}
+
+/* in 3D a petal hides the ones behind it */
+.plant.is-solid use {
+  --fill: color-mix(in srgb, currentColor 38%, var(--paper));
+}
+
+.plant--bee path {
+  color: #3a3836;
+}
+
+.plant--bee .plant__wing {
+  opacity: 0.85;
+}
+
+/* ---------- the table ---------- */
+
+.paper table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.96em;
+  line-height: 1.4;
+}
+
+.paper :is(th, td) {
+  padding: 0.3rem 0.6rem 0.3rem 0;
+  text-align: left;
+  vertical-align: top;
+}
+
+.paper thead {
+  border: solid var(--ink);
+  border-width: 2px 0 1px;
+}
+
+.paper tbody {
+  border-bottom: 2px solid var(--ink);
+}
+
+.paper td:first-child {
+  width: 40%;
+}
+
+.paper tr {
+  break-inside: avoid;
+}
+
+/* the last secret: it looks like the end of any proof */
+.paper__qed {
+  min-width: 44px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.paper__refs {
+  padding-left: 1.6rem;
+  font-size: 0.95em;
+}
+
+.paper__refs li::marker {
+  content: '[' counter(list-item) ']\2002';
+}
+
+@media (max-width: 600px) {
+  .paper {
+    font-size: 1.04rem;
+  }
+
+  .paper__figures {
+    gap: 0.4rem 0.8rem;
+  }
+
+  .paper figcaption {
+    font-size: 0.86em;
+  }
+
+  .eq {
+    font-size: 0.96em;
+  }
+}
+
+/* on real paper */
+@page {
+  size: A4;
+  margin: 17mm 19mm 18mm;
+}
+
+@media print {
+  :root:root {
+    --paper: #fff;
+    --paper-grain: none;
+  }
+
+  html,
+  body {
+    background: none;
+  }
+
+  body::before,
+  body::after,
+  .paper__top,
+  .paper__get,
+  .paper__try,
+  .found {
+    display: none;
+  }
+
+  .paper {
+    width: 100%;
+    padding: 0;
+    font-size: 10.6pt;
+    line-height: 1.45;
+  }
+
+  .paper h1 {
+    margin-top: 0;
+  }
+
+  .paper h2 {
+    margin-top: 1.5rem;
+    break-after: avoid;
+  }
+
+  .paper__figures {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.4rem 0.9rem;
+    break-inside: avoid;
+  }
+
+  .paper figcaption {
+    font-size: 8.8pt;
+  }
+
+  .paper p {
+    margin-bottom: 0.6rem;
+    orphans: 3;
+    widows: 3;
+  }
+
+  .paper__qed {
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .paper table {
+    break-inside: avoid;
+  }
+}

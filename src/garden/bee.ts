@@ -135,3 +135,19 @@ export function flying(from: Pose, to: Vec3, s: number): Pose {
     folded: Math.max(fold, from.folded * unfold),
   };
 }
+
+/** Seconds for a loop-the-loop, and how big it is. */
+export const LOOP = 0.8;
+const ROUND = 0.22;
+
+/** The same pose, `t` of the way (0 to 1) round a loop: once round a circle, nose first. */
+export function looping(pose: Pose, t: number): Pose {
+  const turn = 2 * Math.PI * ease(part(t));
+  const [ahead, up] = [ROUND * Math.sin(turn), ROUND * (1 - Math.cos(turn))];
+  const heading = (pose.heading * Math.PI) / 180;
+  return {
+    ...pose,
+    at: add3(pose.at, [ahead * Math.cos(heading), ahead * Math.sin(heading), up]),
+    pitch: pose.pitch + (turn * 180) / Math.PI,
+  };
+}

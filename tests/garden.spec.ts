@@ -1,10 +1,14 @@
 /// <reference lib="dom" />
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { projects } from '../src/data/projects.ts';
-import { arc, flying, FLIGHT, FOLD, landed, parts } from '../src/garden/bee.ts';
+import { arc, flying, FLIGHT, FOLD, landed, looping, parts } from '../src/garden/bee.ts';
 import { petals } from '../src/garden/beds.ts';
-import { angleBetween, apply, apply3, det, dot, eigenSymmetric, eigenvectors, norm, scale, type Mat, type Vec, type Vec3 } from '../src/garden/linalg.ts';
+import { angleBetween, apply, apply3, det, dot, eigenSymmetric, eigenvectors, mul, norm, scale, type Mat, type Vec, type Vec3 } from '../src/garden/linalg.ts';
+import { HOME, hop, SIDE, stir } from '../src/garden/cat.ts';
+import { swapped, toNight } from '../src/garden/colour.ts';
 import { turn3 } from '../src/garden/lily.ts';
+import { secretIn, secrets } from '../src/garden/secrets.ts';
 import { beeAfter, beeNow, beeRoute, hops, tries, views } from '../src/garden/views.ts';
 
 const view = (id: string) => views.find((v) => v.id === id)!;
@@ -90,6 +94,57 @@ test.describe('the maths the garden claims', () => {
         next.free.forEach((n, k) => expect(n, v.id).toBeCloseTo(now.free[k]!, 5));
       });
     }
+  });
+
+  test('a loop-the-loop ends exactly as it began', () => {
+    const pose = landed([0.3, 0.2, 0.1], 200);
+    looping(pose, 1).at.forEach((n, k) => expect(n).toBeCloseTo(pose.at[k]!));
+    expect(looping(pose, 1).pitch).toBeCloseTo(pose.pitch + 360);
+    expect(looping(pose, 0.5).at[2]).toBeGreaterThan(pose.at[2] + 0.4);
+  });
+
+  test('the steady state is each project’s share of all the connections (the paper’s proof)', () => {
+    // P = W D^-1 with W symmetric: so P_ij d_j = P_ji d_i for the steady state d
+    const d = beeAfter(200, 0);
+    hops.forEach((column, j) => column.forEach((p, i) => expect(p * d[j]!).toBeCloseTo(hops[i]![j]! * d[i]!, 8)));
+    expect(secretIn('markov', at(view('markov').knob.max), true)).toBe('steady');
+  });
+
+  test('the matrices among the secrets do what their notes say', () => {
+    const near = (A: Mat, B: number[]) => A.flat().forEach((n, k) => expect(n).toBeCloseTo(B[k]!));
+    const found = (A: Mat) => secretIn('matrix', at(1, A.flat()), true);
+    const [N, J, F]: [Mat, Mat, Mat] = [[[0, 1], [0, 0]], [[0, -1], [1, 0]], [[1, 1], [1, 0]]];
+    expect([N, [[1, -1], [1, -1]] as Mat].map(found)).toEqual(['nilpotent', 'nilpotent']);
+    near(mul(N, N), [0, 0, 0, 0]);
+    expect([J, [[1, -2], [1, -1]] as Mat].map(found)).toEqual(['i', 'i']);
+    near(mul(J, J), [-1, 0, 0, -1]);
+    expect(found(F)).toBe('fibonacci');
+    near(mul(F, F), [2, 1, 1, 1]);
+    expect(found(mul(F, F))).toBe('cat');
+    expect([[[1, 0], [0, 1]] as Mat, [[0, 0], [0, 0]] as Mat].map(found)).toEqual(['identity', 'zero']);
+    // and the matrices on the buttons don't give one away
+    for (const { free } of tries) expect(secretIn('matrix', at(1, free), true)).toBeNull();
+    expect(new Set(secrets.map((s) => s.id)).size).toBe(secrets.length);
+  });
+
+  test('the cat map loses no pixel, and brings the picture back after 12 times but not before', () => {
+    const picture = Uint32Array.from({ length: SIDE * SIDE }, (_, i) => i);
+    expect(new Set(Array.from(picture, (i) => hop(i % SIDE, Math.floor(i / SIDE)).join())).size).toBe(picture.length);
+    let now = picture;
+    for (let k = 1; k <= HOME; k++) {
+      now = stir(now);
+      expect(now.every((p, i) => p === i), `${k} times`).toBe(k === HOME);
+    }
+  });
+
+  test('night is one matrix, and three swaps of the crayons are none', () => {
+    const css = (file: string, name: string) => readFileSync(file, 'utf8').match(new RegExp(`--crayon-${name}: #(\\w{6})`))![1]!;
+    const rgb = (hex: string) => [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    for (const name of ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'brown']) {
+      expect(rgb(css('src/garden/garden.css', name)), name).toEqual(toNight(rgb(css('src/styles/tokens.css', name))));
+    }
+    expect(swapped([0.5, 0.3, 0.2], 1)).toEqual([0.2, 0.5, 0.3]);
+    expect(swapped([0.5, 0.3, 0.2], 3)).toEqual([0.5, 0.3, 0.2]);
   });
 
   test('Gram-Schmidt ends at a right angle', () => {
@@ -180,6 +235,50 @@ test('the drawing can be moved by hand, and a matrix typed in', async ({ page, i
   await drag(await middle('.garden__stage'), 80, 30);
   await expect(slider).toHaveValue(String(hops));
   expect(await page.locator('.garden__petal').first().getAttribute('style')).not.toBe(place);
+});
+
+test('secrets are found by touch, kept, and undone once the matrix is full', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'light' });
+  await page.goto('/garden');
+  const score = page.locator('.secrets__score');
+  await expect(score).toHaveText('rank 0 · determinant 0');
+  await page.locator('.garden__lean').click();
+  await expect(page.locator('.found')).toContainText('A shear');
+  await page.getByRole('button', { name: 'The rainbow' }).click();
+  await expect(page.locator('.garden__mix')).toContainText('0 red + 1 yellow + 0 blue');
+  await page.getByRole('button', { name: 'A cloud' }).click();
+  await page.getByRole('button', { name: 'The middle of the flower' }).click();
+  await page.locator('.garden__theme').click();
+  await page.locator('.garden__theme').click();
+  await expect(score).toHaveText('rank 5 · determinant 0');
+  await page.locator('.garden__ideas button', { hasText: 'Complex eigenvalues' }).click();
+  await page.getByRole('slider').fill('144');
+  await expect(score).toHaveText('rank 6 · determinant 0');
+
+  // the last one is in the paper, and then S can be inverted
+  await page.evaluate((ids) => localStorage.setItem('garden-secrets', JSON.stringify(ids)), secrets.map((s) => s.id).filter((id) => id !== 'proof'));
+  await page.goto('/paper');
+  await page.getByRole('button', { name: 'End of proof' }).click();
+  await expect(page.locator('.found')).toContainText('The determinant is 1');
+  await page.goto('/garden');
+  await expect(score).toHaveText('rank 16 · determinant 1');
+  await page.getByRole('button', { name: 'undo it all' }).click();
+  await expect(score).toHaveText('rank 0 · determinant 0');
+});
+
+test('the paper has every figure, and its PDF is there', async ({ page, request }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  await page.goto('/paper');
+  await expect(page).toHaveTitle(/Matrices/);
+  await expect(page.locator('figure .plant')).toHaveCount(views.length + 3);
+  expect(await page.locator('main').innerHTML()).not.toContain('NaN');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  const pdf = await request.get((await page.getByRole('link', { name: 'Get it as a PDF' }).getAttribute('href'))!);
+  expect((await pdf.body()).subarray(0, 4).toString()).toBe('%PDF');
+  await page.locator('a[href="/garden#eigen"]').click();
+  await expect(page.getByRole('heading', { name: 'Wind in the petals' })).toBeVisible();
+  expect(errors).toEqual([]);
 });
 
 test('the landing page has the four featured boxes, and a win links to its box in the garden', async ({ page }) => {
