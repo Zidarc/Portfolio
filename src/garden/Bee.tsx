@@ -4,8 +4,9 @@ import { createRng } from '../crayon/random.ts';
 import { useTheme } from '../theme.ts';
 import { arc, FAR, FLIGHT, flying, FOLD, landed, parts, type Ink, type Part, type Pose } from './bee.ts';
 import { flat, onBloom } from './lily.ts';
-import type { Mat3, Vec, Vec3 } from './linalg.ts';
+import { add, type Mat3, type Vec, type Vec3 } from './linalg.ts';
 import { PETAL } from './petal.ts';
+import { move } from './transform.ts';
 
 /** The drawing is 3.4 by 2.5 petals, like the lines behind the petals (garden.css). */
 const HIGH = 2.5;
@@ -145,7 +146,6 @@ function draw(ctx: CanvasRenderingContext2D, pose: Pose, trail: [Vec3, Vec3][], 
  */
 export function Bee({ to, first, R, at, onTap }: { to: Vec3; first: boolean; R: Mat3; at: Vec; onTap: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const tap = useRef<HTMLSpanElement>(null);
   const theme = useTheme();
   const reducedMotion = usePrefersReducedMotion();
   const pose = useRef<Pose>(landed(FAR, 150));
@@ -160,8 +160,6 @@ export function Bee({ to, first, R, at, onTap }: { to: Vec3; first: boolean; R: 
     const ctx = el.getContext('2d')!;
     if (!tools.current || !el.width) return;
     draw(ctx, pose.current, trail.current, done.current, R, at, tools.current.ink, tools.current.grain);
-    const [x, y] = flat(R, pose.current.at);
-    tap.current!.style.transform = `translate(calc(var(--petal) * ${(at[0] + x).toFixed(4)} - 50%), calc(var(--petal) * ${(-at[1] - y).toFixed(4)} - 50%))`;
   };
 
   // her colours, by day and at night
@@ -214,7 +212,8 @@ export function Bee({ to, first, R, at, onTap }: { to: Vec3; first: boolean; R: 
   return (
     <div className="garden__bee" aria-hidden="true">
       <canvas ref={canvas} className="garden__art" />
-      <span ref={tap} className="garden__tap" onClick={onTap} />
+      {/* where she lands, not where she is: moving anything but the canvas every frame would cost a style and layer check */}
+      <span className="garden__tap" onClick={onTap} style={{ transform: `${move(add(at, flat(R, to)))} translate(-50%, -50%)` }} />
     </div>
   );
 }

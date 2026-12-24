@@ -89,7 +89,13 @@ export function useNumbers(first: Numbers) {
       setLive(false);
       setNow({ x: still ? knob.start : knob.from, free });
       if (still || knob.from === knob.start) return;
-      if (inHops(knob)) return run(knob, FLY, (s) => (s > (knob.start - knob.from) * HOP ? null : knob.from + Math.min(knob.start - knob.from, 1 + Math.floor(s / HOP))));
+      if (inHops(knob)) {
+        // (it's over as soon as the last hop is made, so the play button is ready again)
+        return run(knob, FLY, (s) => {
+          const x = knob.from + 1 + Math.floor(s / HOP);
+          return latest.current.x === knob.start ? null : Math.min(x, knob.start);
+        });
+      }
       const ease = (t: number) => t * t * (3 - 2 * t);
       run(knob, FLY, (s) => (s > OPENING + 0.1 ? null : knob.from + (knob.start - knob.from) * ease(Math.min(1, s / OPENING))));
     },
