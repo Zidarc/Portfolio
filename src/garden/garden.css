@@ -676,6 +676,11 @@
 }
 
 @media (max-width: 1100px) {
+  /* the lines behind the flower reach past a phone's screen, and would make the whole page wider than it */
+  .garden {
+    overflow-x: clip;
+  }
+
   /* no corner free: a strip of sky above the title */
   .garden__sky {
     position: static;

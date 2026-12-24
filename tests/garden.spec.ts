@@ -244,6 +244,10 @@ test('secrets are found by touch, kept, and undone once the matrix is full', asy
   await expect(score).toHaveText('rank 0 · determinant 0');
   await page.locator('.garden__lean').click();
   await expect(page.locator('.found')).toContainText('A shear');
+  // the note fits on the screen, because the page is no wider than it
+  const note = (await page.locator('.found__note').boundingBox())!;
+  expect(note.x + note.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  expect(note.y + note.height).toBeLessThanOrEqual(page.viewportSize()!.height);
   await page.getByRole('button', { name: 'The rainbow' }).click();
   await expect(page.locator('.garden__mix')).toContainText('0 red + 1 yellow + 0 blue');
   await page.getByRole('button', { name: 'A cloud' }).click();
