@@ -27,23 +27,24 @@ About, Roles, Hackathon wins, Skills, Projects and Contact, each written in cray
 - **Contact form:** messages go to my inbox through the Gmail API.
 
 ### The project garden (`/garden`)
-Every project is a petal, and linear algebra does the planting. Pick an idea and the same 16 petals rearrange;
-each idea has one slider. The matrices shown are the ones that place the petals on the page.
+Every project is a petal, and linear algebra does the planting. Pick an idea and the same 16 petals rearrange.
+Each idea plays by itself, has a slider, and most can be grabbed: spin the flower, pull an arrow, stretch a ripple.
+A tour goes through all of them. The matrices shown are the ones that place the petals on the page.
 
-| Section* | Idea | What it does |
-|---|---|---|
-| 1.8 | rotation matrices | one petal is drawn, the rest are rotations of it |
-| 4.3 | linear combinations | every petal's colour is a mix of three crayons |
-| 4.5 | basis and coordinates | flower beds on a grid you can lean |
-| 5.1 | eigenvectors | wind turns every petal except those on two lines |
-| 5.3 | complex eigenvalues (extra) | one matrix, applied again and again, grows a sunflower |
-| 5.5 | Markov chains | a bee hops between projects that share tools, and settles into a steady state |
-| 6.2 | angle and orthogonality | projects become stars, joined when their tools are alike |
-| 6.3 | Gram–Schmidt | the leaning beds straighten to right angles |
-| 6.6 | Fourier series (extra) | the flower's outline, built from waves |
-| 7.3 | quadratic forms | petals on a pond, where the ripples are ellipses |
-
-\* Anton & Kaul, *Elementary Linear Algebra*, 12th edition. "Extra" means I read it outside my course.
+| Idea | What it does |
+|---|---|
+| rotation matrices | one petal is drawn, the rest are rotations of it |
+| rotation in 3D | the petals stand up in space: a 3 × 3 rotation, then a projection onto the screen |
+| determinants | type or drag any 2 × 2 matrix, and the whole garden goes through it |
+| linear combinations | every petal's colour is a mix of three crayons |
+| basis and coordinates | flower beds on a grid you can lean |
+| Gram–Schmidt | the leaning beds straighten to right angles |
+| eigenvectors | wind turns every petal except those on two lines |
+| complex eigenvalues | one matrix, applied again and again, grows a sunflower |
+| Markov chains | a bee hops between projects that share tools, and settles into a steady state |
+| angle and orthogonality | projects become stars, joined when their tools are alike |
+| Fourier series | the flower's outline, built from waves |
+| quadratic forms | petals on a pond, where the ripples are ellipses |
 
 ### The sketchpad (`/draw`)
 An endless sheet of paper: pan, zoom, draw, and type with **Aa type**. Press **✨ ask** and an AI reads the

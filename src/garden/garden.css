@@ -1,4 +1,5 @@
 .garden {
+  position: relative;
   width: min(1400px, 100%);
   margin: 0 auto;
   padding: clamp(1.2rem, 3vw, 2rem) var(--gutter) 5rem;
@@ -26,6 +27,31 @@
   width: 30px;
 }
 
+/* the sky over the garden, in the empty corner beside the title */
+.garden__sky {
+  position: absolute;
+  top: 4.2rem;
+  right: calc(var(--gutter) + 5rem);
+  display: flex;
+  align-items: flex-end;
+  gap: 1.4rem;
+  pointer-events: none;
+}
+
+.garden__sky .crayon:nth-child(1) {
+  width: 104px;
+  margin-bottom: 46px;
+}
+
+.garden__sky .crayon:nth-child(2) {
+  width: 158px;
+}
+
+.garden__sky .crayon:nth-child(3) {
+  width: 76px;
+  margin-bottom: 78px;
+}
+
 .garden__title {
   margin: 1rem 0 0.6rem;
   font-size: inherit;
@@ -44,6 +70,17 @@
   max-width: 62ch;
   margin: 0 0 1.5rem;
   color: var(--ink-soft);
+}
+
+.garden__tour {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-decoration: underline wavy var(--crayon-green);
+  text-underline-offset: 5px;
+  cursor: pointer;
 }
 
 /* ---------- the plot: ideas, flower, what it means ---------- */
@@ -84,19 +121,6 @@
   cursor: pointer;
 }
 
-.garden__ideas b {
-  display: inline-block;
-  min-width: 1.9em;
-  color: var(--ink-green);
-  font-weight: 400;
-}
-
-.garden__ideas small {
-  margin-left: 0.4em;
-  color: var(--ink-purple);
-  font-size: 0.85em;
-}
-
 .garden__ideas button:hover {
   border-color: color-mix(in srgb, var(--crayon-green) 45%, transparent);
 }
@@ -116,6 +140,23 @@
   --petal: calc(100cqw / 3.05);
   position: relative;
   height: calc(var(--petal) * 2.5);
+  isolation: isolate;
+  user-select: none;
+}
+
+/* the flower can be turned by hand; on a phone sideways, so up and down still scrolls the page */
+.garden__stage.is-loose {
+  touch-action: pan-y;
+}
+
+.garden__stage.is-loose,
+.garden__stage.is-loose .garden__petal {
+  cursor: grab;
+}
+
+.garden__stage.is-loose:active,
+.garden__stage.is-loose:active .garden__petal {
+  cursor: grabbing;
 }
 
 /* its viewBox is 3.4 petals wide and 2.5 high, whatever the stage's width */
@@ -131,6 +172,9 @@
 }
 
 .garden__behind {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
   animation: garden-in 0.9s 0.25s both;
 }
 
@@ -142,6 +186,7 @@
 
 .garden__art path {
   fill: none;
+  stroke: currentColor;
   stroke-width: 1.5;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -159,6 +204,24 @@
 
 .garden__art .is-bold {
   stroke-width: 2.4;
+}
+
+.garden__art .is-area {
+  fill: color-mix(in srgb, currentColor 30%, transparent);
+}
+
+/* any matrix: the paper's own grid goes over the flower, and fades out before it reaches the words */
+[data-view='matrix'] .garden__behind {
+  z-index: 1;
+}
+
+[data-view='basis'] .garden__art,
+[data-view='gram-schmidt'] .garden__art {
+  mask-image: linear-gradient(90deg, transparent 4%, #000 20%, #000 80%, transparent 96%);
+}
+
+[data-view='matrix'] .garden__art {
+  mask-image: radial-gradient(closest-side, #000 72%, transparent);
 }
 
 /* the drawing's paper: 108 x 50 hundredths of a petal, with the flower's middle at its left edge (petal.ts) */
@@ -184,7 +247,7 @@
   transition-delay: calc(var(--i) * 14ms);
 }
 
-.garden__stage.is-turning :is(.garden__petal, .garden__label, .garden__bee) {
+.garden__stage.is-live :is(.garden__petal, .garden__label, .garden__bee, .garden__grip) {
   transition: none;
 }
 
@@ -209,6 +272,23 @@
   background: color-mix(in srgb, var(--crayon-blue) 35%, transparent);
 }
 
+/* in 3D a petal in front has to hide the ones behind it, so it's cut out of paper of its own */
+[data-view='lily'] .garden__behind {
+  z-index: 100;
+}
+
+[data-view='lily'] .garden__petal::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--petal-colour) 38%, var(--paper));
+  clip-path: var(--petal-shape);
+}
+
+[data-view='lily'].is-open .garden__petal.garden__petal .garden__leaf {
+  opacity: 1;
+}
+
 /* stars: the same buttons, with a star drawn over where the petal was */
 .garden__stage.is-stars .garden__petal {
   clip-path: none;
@@ -227,16 +307,25 @@
 }
 
 .garden__label,
+.garden__bee,
+.garden__grip {
+  transition: transform 0.95s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+
+.garden__label,
 .garden__bee {
   position: absolute;
   top: 50%;
   left: 50%;
   pointer-events: none;
   white-space: nowrap;
-  transition: transform 0.95s cubic-bezier(0.3, 0.9, 0.3, 1);
 }
 
 .garden__labels {
+  position: absolute;
+  inset: 0;
+  z-index: 200;
+  pointer-events: none;
   opacity: 0;
   transition: opacity 0.6s 0.4s;
 }
@@ -259,6 +348,39 @@
 
 .garden__bee {
   font-size: 1.7rem;
+}
+
+/* a round handle to pull. Its ring is small; the part that takes a finger is 44px */
+.garden__grip {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 201;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+  animation: garden-in 0.5s 0.8s both;
+}
+
+.garden__grip:active {
+  cursor: grabbing;
+}
+
+.garden__grip::before {
+  content: '';
+  position: absolute;
+  inset: 11px;
+  border: 2.5px solid var(--ink);
+  border-radius: 52% 48% 50% 50% / 48% 52% 48% 52%;
+  background: color-mix(in srgb, var(--paper) 70%, transparent);
+  transition: scale 0.2s;
+}
+
+.garden__grip:hover::before,
+.garden__grip:active::before {
+  scale: 1.25;
 }
 
 /* ---------- the notes beside it ---------- */
@@ -290,29 +412,67 @@
   line-height: 1.4;
 }
 
-.garden__knob span {
-  display: flex;
-  justify-content: space-between;
+.garden__knob {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  column-gap: 0.7rem;
+  font-size: 1.1rem;
+}
+
+.garden__knob label {
+  grid-column: 1 / 3;
 }
 
 .garden__knob input {
+  grid-column: 2 / 4;
   width: 100%;
-  height: 1.8rem;
-  margin: 0 0 0.6rem;
+  height: 2.2rem;
+  margin: 0;
   accent-color: var(--crayon-red);
   cursor: pointer;
+}
+
+.garden__play {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  padding: 7px;
+  border: 2px solid var(--crayon-green);
+  border-radius: 50% 46% 52% 48% / 48% 52% 47% 51%;
+  background: none;
+  color: var(--ink-green);
+  cursor: pointer;
+}
+
+.garden__play:hover {
+  background: color-mix(in srgb, var(--crayon-green) 16%, transparent);
+}
+
+.garden__play path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.garden .garden__hint {
+  margin: 0 0 0.6rem;
+  color: var(--ink-soft);
+  font-size: 1rem;
 }
 
 .garden .garden__matrix {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  margin: 0.4rem 0 0.7rem;
   font-size: 1.25rem;
 }
 
 .garden__cells {
   display: grid;
-  grid-template-columns: repeat(2, 4ch);
   gap: 0 0.9rem;
   padding: 0.1rem 0.7rem;
   border: solid var(--ink);
@@ -322,11 +482,42 @@
   font-variant-numeric: tabular-nums;
 }
 
+.garden__cells input {
+  width: 4.4em;
+  padding: 0.1rem 0.2rem;
+  border: 0;
+  border-bottom: 2px dashed color-mix(in srgb, var(--ink-soft) 60%, transparent);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: right;
+}
+
+.garden .garden__tries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.garden__tries button {
+  padding: 0.15rem 0.6rem;
+  border: 2px solid color-mix(in srgb, var(--crayon-blue) 60%, transparent);
+  border-radius: 10px 5px 9px 6px / 6px 9px 5px 10px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.garden__tries button:hover {
+  background: color-mix(in srgb, var(--crayon-blue) 15%, transparent);
+}
+
 .garden__note {
   min-height: 2.8em;
 }
 
-.garden .garden__extra,
 .garden .garden__mix {
   color: var(--ink-soft);
   font-size: 1rem;
@@ -338,6 +529,10 @@
 }
 
 @media (max-width: 1100px) {
+  .garden__sky {
+    display: none;
+  }
+
   .garden__plot {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
@@ -392,11 +587,13 @@
   .garden__petal,
   .garden__label,
   .garden__bee,
+  .garden__grip,
   .garden__petal .crayon {
     transition: none;
   }
 
-  .garden__behind {
+  .garden__behind,
+  .garden__grip {
     animation: none;
   }
 }

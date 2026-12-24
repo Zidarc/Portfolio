@@ -1,0 +1,82 @@
+.garden-link {
+  --petal: clamp(118px, 24vw, 190px);
+  display: grid;
+  grid-template-columns: calc(var(--petal) * 2.5) minmax(0, 22rem);
+  align-items: center;
+  justify-content: center;
+  gap: 1rem 2rem;
+  margin-top: 3.5rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.garden-link__flower {
+  position: relative;
+  height: calc(var(--petal) * 1.75);
+  isolation: isolate;
+}
+
+/* the same paper as in the garden: 108 x 50 hundredths of a petal, the flower's middle at its left edge */
+.garden-link__petal {
+  position: absolute;
+  top: calc(58% - var(--petal) * 0.25);
+  left: 50%;
+  width: calc(var(--petal) * 1.08);
+  height: calc(var(--petal) * 0.5);
+  transform-origin: 0 50%;
+  will-change: transform;
+}
+
+/* cut out of paper, so a petal in front hides the ones behind it */
+.garden-link__petal::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--petal-colour) 38%, var(--paper));
+  clip-path: var(--petal-shape);
+}
+
+/* the seeds, halfway from the back petals to the front ones */
+.garden-link__heart.crayon {
+  position: absolute;
+  top: calc(58% - var(--petal) * 0.17);
+  left: calc(50% - var(--petal) * 0.17);
+  z-index: 100;
+  width: calc(var(--petal) * 0.34);
+}
+
+.garden-link__petal .crayon {
+  position: absolute;
+  inset: 0;
+}
+
+.garden-link__words b {
+  display: block;
+  margin-bottom: 0.9rem;
+  font-size: 1.9rem;
+  font-weight: 400;
+  line-height: 1.2;
+  text-decoration: underline wavy var(--crayon-green);
+  text-underline-offset: 7px;
+}
+
+.garden-link__words {
+  font-size: 1.2rem;
+  line-height: 1.45;
+}
+
+.garden-link__words > span {
+  color: var(--ink-soft);
+}
+
+@media (max-width: 760px) {
+  .garden-link {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    text-align: center;
+  }
+
+  .garden-link__flower {
+    width: calc(var(--petal) * 2.5);
+  }
+}

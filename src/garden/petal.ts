@@ -15,9 +15,15 @@ export const PETAL_PAPER = { x: 0, y: -25, w: 108, h: 50 };
 const halfWidth = (t: number) => HALF * Math.sin(Math.PI * t ** 1.5) ** 0.8;
 const along = (t: number) => BASE + (LENGTH - BASE) * t;
 
+const side = (sign: number): Point[] =>
+  Array.from({ length: 25 }, (_, i) => ({ x: along(i / 24), y: sign * halfWidth(i / 24) }));
+
+/** The petal's shape as a CSS clip-path, to cut it out of its paper. */
+export const PETAL_SHAPE = `polygon(${[...side(-1), ...side(1).reverse()]
+  .map(({ x, y }) => `${((x / PETAL_PAPER.w) * 100).toFixed(1)}% ${(((y - PETAL_PAPER.y) / PETAL_PAPER.h) * 100).toFixed(1)}%`)
+  .join(',')})`;
+
 function petal(): Point[][] {
-  const side = (sign: number): Point[] =>
-    Array.from({ length: 25 }, (_, i) => ({ x: along(i / 24), y: sign * halfWidth(i / 24) }));
   // coloured in with one zigzag that stays just inside the outline, then a vein down the middle
   const zigzag: Point[] = Array.from({ length: 30 }, (_, i) => {
     const t = 0.06 + (0.88 * i) / 29;

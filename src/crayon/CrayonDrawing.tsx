@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type CSSProperties } from 'react';
+import { memo, useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { idle } from '../idle.ts';
 import { useTheme } from '../theme.ts';
 import type { CrayonPlan } from './strokes.ts';
@@ -60,7 +60,8 @@ const offScreen = (canvas: HTMLCanvasElement) => {
 };
 
 /** Draws a crayon plan stroke by stroke: lays its wax on a canvas, dab by dab in the order the hand would. */
-export function CrayonDrawing({
+// memo: the garden moves sixteen of these every frame, and only their boxes change
+export const CrayonDrawing = memo(function CrayonDrawing({
   plan,
   label,
   seed,
@@ -164,4 +165,4 @@ export function CrayonDrawing({
       {...(decorative ? { 'aria-hidden': true } : { role: 'img', 'aria-label': label })}
     />
   );
-}
+});

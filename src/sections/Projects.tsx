@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { MarginDoodles } from '../components/MarginDoodles.tsx';
 import { SectionHeading } from '../components/SectionHeading.tsx';
-import { featured, projects } from '../data/projects.ts';
+import { featured } from '../data/projects.ts';
+import { GardenLink } from '../garden/GardenLink.tsx';
 import { ProjectGrid } from '../projects/ProjectGrid.tsx';
 import { startWarmup } from '../projects/warmup.ts';
 
@@ -24,9 +25,7 @@ export function Projects() {
         your phone) to wake it up.
       </p>
       <ProjectGrid projects={featured} />
-      <p className="projects__more">
-        <a href="/garden">🌼 see all {projects.length} in the project garden →</a>
-      </p>
+      <GardenLink />
     </section>
   );
 }

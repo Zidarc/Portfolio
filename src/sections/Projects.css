@@ -2,14 +2,3 @@
   max-width: 60ch;
   color: var(--ink-soft);
 }
-
-.projects__more {
-  margin: 2.5rem 0 0;
-  font-size: 1.4rem;
-  text-align: center;
-}
-
-.projects__more a {
-  text-decoration: underline wavy var(--crayon-green);
-  text-underline-offset: 6px;
-}
