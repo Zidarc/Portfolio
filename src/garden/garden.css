@@ -453,14 +453,12 @@
 }
 
 .garden__label {
+  padding: 0 0.3em;
+  /* (a bit of paper, to be readable across the stem and the lines) */
+  background: radial-gradient(closest-side, var(--paper) 75%, transparent);
   color: var(--ink-soft);
   font-size: 0.95rem;
   line-height: 1.1;
-}
-
-/* readable across the stem */
-.is-solid .garden__label {
-  text-shadow: 0 0 3px var(--paper), 0 0 3px var(--paper), 0 0 5px var(--paper);
 }
 
 .garden__label.is-picked {
@@ -480,10 +478,12 @@
   pointer-events: none;
 }
 
+/* with room for her wings above (Bee.tsx) */
 .garden__bee canvas {
   position: absolute;
+  bottom: 0;
   width: 100%;
-  height: 100%;
+  height: calc(100% + var(--petal) * 0.6);
 }
 
 :root[data-theme='dark'] .garden__bee {
@@ -865,8 +865,21 @@
     left: -1.4rem;
   }
 
-  .garden__stage:is([data-view='spiral'], [data-view='angle'], [data-view='basis'], [data-view='gram-schmidt']) {
+  .garden__stage:is([data-view='spiral'], [data-view='angle']) {
     scale: 0.82;
+  }
+
+  .garden__stage:is([data-view='basis'], [data-view='gram-schmidt']) {
+    scale: 0.76;
+  }
+
+  .garden__stage[data-view='quadratic'] {
+    scale: 0.92;
+  }
+
+  /* no room beside the petals: the bee is on the picked one, and its name is on the button */
+  .garden__stage:not(.is-stars) .garden__label:not(.is-bed) {
+    display: none;
   }
 
   .garden__top {
@@ -927,13 +940,20 @@
 }
 
 @media (max-width: 600px) {
-  /* no room beside the petals: the bee is on the picked one, and its name is on the button */
+  /* nor under the stars */
   .garden__label:not(.is-bed) {
     display: none;
   }
 
   .garden__label {
     font-size: 0.85rem;
+  }
+}
+
+/* the last of them would go under the button beside it */
+@media (max-width: 380px) {
+  .garden__tries button {
+    width: 38px;
   }
 }
 

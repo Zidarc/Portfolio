@@ -123,7 +123,11 @@ function Cell({ label, value, onChange }: { label: string; value: number; onChan
 const gripAt = (at: Vec) => `${move(at)} translate(-50%, -50%)`;
 /** Where a name goes: under its bed, or just past the tip of its petal, on the far side so it never covers it. */
 function nameAt(view: View, places: Place[], i: number): string {
-  if (view.labels === 'beds') return gripAt(add(places[petals.findIndex((p) => p.bed === beds[i])]!.t, [0, -0.33]));
+  if (view.labels === 'beds') {
+    const { t } = places[petals.findIndex((p) => p.bed === beds[i])]!;
+    // (the one in the middle has another bed's petals right under it)
+    return gripAt(add(t, norm(t) < 1e-9 ? [-0.1, -0.15] : [0, -0.33]));
+  }
   const { m, t, name } = places[i]!;
   const tip = name ?? apply(m, [1, 0]);
   const out: Vec = view.shape === 'star' ? [0, -1] : scale(1 / (norm(tip) || 1), tip);

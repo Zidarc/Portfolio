@@ -344,6 +344,27 @@ test('a finger on the flower moves the flower, and next to it the page', async (
   await expect.poll(scrolled).toBeGreaterThan(10);
 });
 
+test('nothing on the first screen covers a button or runs off the side, on a small phone or a tablet', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'it brings its own sizes');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/garden');
+  const boxes = (selector: string) =>
+    page.locator(selector).evaluateAll((all) => all.map((el) => el.getBoundingClientRect()).filter((r) => r.width).map(({ left, right, top, bottom }) => ({ left, right, top, bottom })));
+  for (const width of [360, 820]) {
+    await page.setViewportSize({ width, height: width * 1.7 });
+    for (const id of ['matrix', 'gram-schmidt', 'basis', 'rotation', 'spiral', 'waves']) {
+      await idea(page, id);
+      await page.waitForTimeout(300);
+      const [names, tries, others] = [await boxes('.garden__label'), await boxes('.garden__tries button'), await boxes('.garden__play, .garden__picked')];
+      for (const r of [...names, ...tries]) {
+        expect(r.left, `${id} at ${width}`).toBeGreaterThanOrEqual(0);
+        // (4: the bit of paper round a name)
+        for (const o of others) expect(r.right - 4 <= o.left || r.left >= o.right || r.bottom <= o.top || r.top >= o.bottom, `${id} at ${width}`).toBe(true);
+      }
+    }
+  }
+});
+
 test('a mouse let go outside the flower has let go', async ({ page, isMobile }) => {
   test.skip(isMobile, 'mouse only');
   await page.emulateMedia({ reducedMotion: 'reduce' });

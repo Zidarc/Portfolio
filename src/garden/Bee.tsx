@@ -9,6 +9,8 @@ import { PETAL, STAGE_HIGH } from './petal.ts';
 import { move } from './transform.ts';
 import type { Numbers, Perch } from './views.ts';
 
+/** Her drawing goes this many petals past the top of the stage, or her wings would be cut off up there (garden.css). */
+const ABOVE = 0.6;
 /** Sharper than this doesn't show on something that moves, and costs more to fill. */
 const MAX_DPR = 2;
 /** The dotted line behind her shows this many flights, the oldest faintest. */
@@ -43,10 +45,10 @@ function coloursOf(el: Element): Colours {
 /** Draws her, and rubs in under her: her paper (so nothing shows through), her trail and her shadow. */
 function draw(ctx: CanvasRenderingContext2D, pose: Pose, trail: [Vec3, Vec3][], done: number, { R, at, ground }: Perch, ink: Colours, grain: CanvasPattern) {
   const { width, height } = ctx.canvas;
-  const petal = height / STAGE_HIGH;
+  const petal = height / (STAGE_HIGH + ABOVE);
   const { size } = pose;
   const x = (p: Vec) => width / 2 + (at[0] + p[0]) * petal;
-  const y = (p: Vec) => height / 2 - (at[1] + p[1]) * petal;
+  const y = (p: Vec) => (STAGE_HIGH / 2 + ABOVE - at[1] - p[1]) * petal;
   const disc = (p: Vec, r: number, colour: string) => {
     ctx.fillStyle = colour;
     ctx.beginPath();
