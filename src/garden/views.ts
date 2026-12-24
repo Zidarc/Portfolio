@@ -7,7 +7,7 @@ import {
 } from './linalg.ts';
 import { STANDS } from './bee.ts';
 import { isFibonacci } from './secrets.ts';
-import { bloom, flat, lily, seeds, spot, stem, turn3 } from './lily.ts';
+import { bloom, flat, lily, onBloom, perch, seeds, spot, stem, turn3 } from './lily.ts';
 
 /*
  * One petal is one project. A view re-plants the same petals using one idea from linear algebra, with one number
@@ -44,15 +44,14 @@ export function beeAfter(n: number, start: number): number[] {
   return known[n]!;
 }
 
-/** One flight of the bee, hop by hop: each hop is a throw of the dice, weighted by the column she's on. */
+/** Where she hops next from petal i: a throw of the dice (0 to 1), weighted by the column she's on. */
+export const hopFrom = (i: number, dice: number) => Math.max(0, hops[i]!.findIndex((p) => (dice -= p) < 0));
+
+/** One flight of the bee, hop by hop. */
 export const beeRoute = petals.map((_, start) => {
   const rng = createRng(start + 1);
   const route = [start];
-  while (route.length <= HOPS) {
-    let dice = rng();
-    const next = hops[route.at(-1)!]!.findIndex((p) => (dice -= p) < 0);
-    route.push(Math.max(0, next));
-  }
+  while (route.length <= HOPS) route.push(hopFrom(route.at(-1)!, rng()));
   return route;
 });
 
@@ -107,15 +106,15 @@ export interface View {
   id: string;
   idea: string;
   title: string;
-  /** What it does here, in plain words. */
-  say: string;
   knob: Knob;
   free?: readonly number[];
-  /** What's written next to the petals ('picked': too crowded for more than the picked one and the one under the mouse). */
-  labels: 'projects' | 'beds' | 'picked';
+  /** What's written next to the petals ('hovered': too crowded for more than the one under the mouse). */
+  labels: 'projects' | 'beds' | 'hovered';
   /** Names are at least this far from the middle, so they clear what's drawn there. */
   clear?: number;
   shape?: 'star';
+  /** The bee's size, if the petals are small here. */
+  bee?: number;
   place: (i: number, now: Numbers, picked: number) => Place;
   art?: (now: Numbers, picked: number) => Art;
   /** The matrix being used right now, and what it says about the picked project. */
@@ -205,6 +204,33 @@ export function beeNow({ x, free: [tilt = 0, turn = 0] }: Numbers, picked: numbe
   const i = beeRoute[picked]![x]!;
   const size = likely(beeAfter(x, picked)[i]!);
   return { to: add3(spot(i * TURN, 0.66 * size), [0, 0, STANDS]), R: turn3(turn, tilt), at: BLOOM_AT };
+}
+
+/** Everything the page needs to draw her. */
+export interface Perch {
+  /** Where she stands, in coordinates that R turns and `at` moves. */
+  to: Vec3;
+  R: Mat3;
+  at: Vec;
+  size: number;
+  /** How high the ground is under a point, for her shadow (null: nothing there). */
+  ground: (x: number, y: number) => number | null;
+}
+
+/** The flat views are drawn on the ground, and she stands on it, seen from this many degrees above it. */
+const ABOVE = 50;
+const FROM_ABOVE = turn3(0, ABOVE);
+const level = () => 0;
+const air = () => null;
+
+/** The bee in any view: on the picked project, except where she follows her own dice. */
+export function beeOn(view: View, now: Numbers, picked: number, { m, t }: Place): Perch {
+  if (view.id === 'markov') return { ...beeNow(now, picked), size: 1, ground: onBloom };
+  if (view.id === 'lily') return { to: add3(perch(picked), [0, 0, STANDS]), R: turn3(now.x, now.free[0]!), at: LILY_AT, size: 1, ground: air };
+  const size = view.bee ?? 1;
+  const [x, y] = view.shape === 'star' ? t : add(t, apply(m, [0.66, 0]));
+  // seen from above at an angle, the ground looks shorter from front to back
+  return { to: [x, y / Math.sin((ABOVE * Math.PI) / 180), STANDS * size], R: FROM_ABOVE, at: HERE, size, ground: level };
 }
 
 // -- sunflower --
@@ -305,7 +331,6 @@ export const views: View[] = [
     id: 'rotation',
     idea: 'Rotation matrices',
     title: 'One petal, turned',
-    say: `Only one petal is drawn. The other ${N - 1} are that petal multiplied by a rotation matrix.`,
     knob: { label: 'turn the flower', min: 0, max: 360, step: 1, from: 0, start: 0, unit: '°', round: true },
     labels: 'projects',
     place: (i, { x }) => ({ m: rotation(i * TURN + x), t: HERE }),
@@ -321,10 +346,9 @@ export const views: View[] = [
     id: 'lily',
     idea: 'Rotation in 3D',
     title: 'The whole flower',
-    say: `Now the petals stand up in space. A 3 × 3 rotation matrix turns them all, then a projection drops the depth, which leaves each petal a 2 × 2 matrix again. So this is still ${N} flat drawings.`,
     knob: { label: 'walk round it', min: 0, max: 360, step: 1, from: 0, start: 0, unit: '°', round: true },
     free: [34],
-    labels: 'picked',
+    labels: 'hovered',
     place: (i, { x, free }) => ({ ...lily(i, turn3(x, free[0]!)), t: LILY_AT }),
     art: ({ x, free }) => {
       const R = turn3(x, free[0]!);
@@ -342,12 +366,12 @@ export const views: View[] = [
   },
   {
     id: 'matrix',
+    bee: 0.85,
     idea: 'Determinants',
     title: 'Any matrix you like',
-    say: 'Pull the two arrows, or type your own numbers. The red arrow is the first column and the blue one is the second. Everything on the paper goes through the matrix, and the area of the shaded square becomes its determinant.',
     knob: { label: 'how far it’s gone', min: 0, max: 1, step: 0.01, from: 0, start: 1 },
     free: [1.2, 0.5, 0.3, 0.8],
-    labels: 'picked',
+    labels: 'hovered',
     place: (i, now) => ({ m: mul(partly(now), mul(rotation(i * TURN), diag(UNIT))), t: HERE }),
     art: (now) => {
       const M = mul(partly(now), diag(UNIT));
@@ -385,9 +409,9 @@ export const views: View[] = [
   },
   {
     id: 'basis',
+    bee: 0.62,
     idea: 'Basis and coordinates',
     title: 'The flower beds',
-    say: 'Each kind of project is one flower. Its spot is so many steps along the red arrow and so many along the blue one. Lean the blue arrow over: the whole bed leans, but nobody’s coordinates change.',
     knob: { label: 'lean the blue arrow', min: 35, max: 145, step: 1, from: 120, start: LEAN, unit: '°' },
     labels: 'beds',
     place: (i, { x }) => flowerBeds(B1, leaning(x)).place(i),
@@ -406,9 +430,9 @@ export const views: View[] = [
   },
   {
     id: 'gram-schmidt',
+    bee: 0.62,
     idea: 'Gram–Schmidt',
     title: 'Tidying the beds',
-    say: 'The leaning flower beds again. Take away the part of the blue arrow that points along the red one, and what’s left is exactly at right angles.',
     knob: { label: 'take away the overlap', min: 0, max: 100, step: 1, from: 0, start: 100, unit: '%' },
     labels: 'beds',
     place: (i, { x }) => flowerBeds(B1, straighten(leaning(LEAN), B1, x / 100)).place(i),
@@ -433,7 +457,6 @@ export const views: View[] = [
     id: 'eigen',
     idea: 'Eigenvectors',
     title: 'Wind in the petals',
-    say: 'A matrix blows on the flower and nearly every petal swings round. The ones on the two dashed lines don’t: they only get longer or shorter. Those directions are the eigenvectors.',
     knob: { label: 'wind', min: 0, max: 1, step: 0.01, from: 0, start: 0.75 },
     labels: 'projects',
     place: (i, { x }) => ({ m: mul(wind(x), rotation(i * TURN)), t: HERE }),
@@ -463,9 +486,9 @@ export const views: View[] = [
   },
   {
     id: 'spiral',
+    bee: 0.6,
     idea: 'Complex eigenvalues',
     title: 'The sunflower',
-    say: 'One matrix, used over and over. It turns every seed and shrinks it a little, and a matrix that turns everything has complex eigenvalues. 137.5° is the angle real sunflowers use, because the seeds never line up. Try 120° or 90° to see them line up.',
     knob: { label: 'turn per seed', min: 90, max: 179, step: 0.1, from: 120, start: 137.5, unit: '°' },
     labels: 'projects',
     place: (i, { x }) => ({ m: mul(rotation(i * x), diag(0.34 * SHRINK ** i)), t: seedAt(i, x) }),
@@ -489,7 +512,6 @@ export const views: View[] = [
     id: 'markov',
     idea: 'Markov chains',
     title: 'Where the bee goes',
-    say: 'A bee hops between projects, more often to ones built with the same tools. The bigger the petal, the likelier she’s on it. Pick any petal to start from: after enough hops the flower always settles into the same shape. Her wings are the petal drawing again, times four matrices of their own.',
     knob: { label: 'hops', min: 0, max: HOPS, step: 1, from: 0, start: 4 },
     labels: 'projects',
     free: [46, 0],
@@ -521,9 +543,9 @@ export const views: View[] = [
   },
   {
     id: 'angle',
+    bee: 0.62,
     idea: 'Angle and orthogonality',
     title: 'The constellation',
-    say: 'Write each project as a vector with a 1 for every tool it uses. Two projects with a small angle between them are alike, so a line joins them. At 90° they share nothing at all: they’re orthogonal.',
     knob: { label: 'join angles under', min: 30, max: 90, step: 1, from: 30, start: 68, unit: '°' },
     labels: 'projects',
     shape: 'star',
@@ -559,7 +581,6 @@ export const views: View[] = [
     id: 'waves',
     idea: 'Fourier series',
     title: 'A flower made of waves',
-    say: 'The dashed line is the outline I want. Start from a circle and add one wave at a time. Each wave is orthogonal to the others, so adding one never spoils the ones before it.',
     knob: { label: 'waves', min: 0, max: 10, step: 1, from: 0, start: 4 },
     labels: 'projects',
     clear: 1.05,
@@ -579,11 +600,11 @@ export const views: View[] = [
   },
   {
     id: 'quadratic',
+    bee: 0.55,
     idea: 'Quadratic forms',
     title: 'Drops on a pond',
-    say: 'Petals fall on a pond and the ripples are ellipses: the places where one quadratic form has the same value. The dashed axes are the eigenvectors of its matrix, always at right angles.',
     knob: { label: 'the xy term, k', min: -2, max: 2, step: 0.05, from: -2, start: 1.3 },
-    labels: 'picked',
+    labels: 'hovered',
     place: (i, { x }) => {
       const A = form(x);
       const t = dropAt(i, A);

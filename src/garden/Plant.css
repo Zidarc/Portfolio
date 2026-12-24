@@ -1,0 +1,38 @@
+/* a view as a small still picture (Plant.tsx) */
+.garden__art.plant {
+  position: static;
+  display: block;
+  width: 100%;
+  height: auto;
+  translate: none;
+  overflow: hidden;
+}
+
+.plant :is(path, text) {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.plant text {
+  fill: var(--ink);
+  font-size: 15px;
+  font-style: italic;
+}
+
+#petal path,
+#star path {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#petal .plant__fill {
+  fill: var(--fill, color-mix(in srgb, currentColor 22%, transparent));
+  stroke: none;
+}
+
+/* in 3D a petal hides the ones behind it */
+.plant.is-solid use {
+  --fill: color-mix(in srgb, currentColor 38%, var(--paper));
+}

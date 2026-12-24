@@ -3,12 +3,13 @@ import { usePrefersReducedMotion } from '../crayon/usePrefersReducedMotion.ts';
 import { createRng } from '../crayon/random.ts';
 import { useTheme } from '../theme.ts';
 import { arc, FAR, FLIGHT, flying, FOLD, landed, LOOP, looping, parts, type Ink, type Part, type Pose } from './bee.ts';
-import { flat, onBloom } from './lily.ts';
-import { add, type Mat3, type Vec, type Vec3 } from './linalg.ts';
+import { flat } from './lily.ts';
+import { add, apply3, unturn, type Vec, type Vec3 } from './linalg.ts';
 import { PETAL } from './petal.ts';
 import { move } from './transform.ts';
+import type { Numbers, Perch } from './views.ts';
 
-/** The drawing is 3.4 by 2.5 petals, like the lines behind the petals (garden.css). */
+/** The drawing is 2.5 petals high, like the lines behind the petals, and as wide as the screen (garden.css). */
 const HIGH = 2.5;
 /** Sharper than this doesn't show on something that moves, and costs more to fill. */
 const MAX_DPR = 2;
@@ -42,9 +43,10 @@ function coloursOf(el: Element): Colours {
 }
 
 /** Draws her, and rubs in under her: her paper (so nothing shows through), her trail and her shadow. */
-function draw(ctx: CanvasRenderingContext2D, pose: Pose, trail: [Vec3, Vec3][], done: number, R: Mat3, at: Vec, ink: Colours, grain: CanvasPattern) {
+function draw(ctx: CanvasRenderingContext2D, pose: Pose, trail: [Vec3, Vec3][], done: number, { R, at, ground }: Perch, ink: Colours, grain: CanvasPattern) {
   const { width, height } = ctx.canvas;
   const petal = height / HIGH;
+  const { size } = pose;
   const x = (p: Vec) => width / 2 + (at[0] + p[0]) * petal;
   const y = (p: Vec) => height / 2 - (at[1] + p[1]) * petal;
   const disc = (p: Vec, r: number, colour: string) => {
@@ -68,14 +70,14 @@ function draw(ctx: CanvasRenderingContext2D, pose: Pose, trail: [Vec3, Vec3][], 
   ctx.lineCap = ctx.lineJoin = 'round';
 
   const all = parts(pose, R);
-  const edge = 0.011;
+  const edge = 0.011 * size;
   // the outline: every round part a little bigger, first
   for (const p of all) if (p.is === 'ball' && p.ink !== 'white') disc(p.at, p.r + edge, ink.line);
   for (const p of all) {
     if (p.is === 'ball') disc(p.at, p.r, ink[p.ink]);
     else if (p.is === 'line') {
       ctx.strokeStyle = ink.line;
-      ctx.lineWidth = 0.02 * petal;
+      ctx.lineWidth = 0.02 * size * petal;
       ctx.beginPath();
       p.pts.forEach((q) => ctx.lineTo(x(q), y(q)));
       ctx.stroke();
@@ -87,10 +89,10 @@ function draw(ctx: CanvasRenderingContext2D, pose: Pose, trail: [Vec3, Vec3][], 
       ctx.fill();
       ctx.strokeStyle = ink.wing;
       ctx.globalAlpha = 0.9;
-      ctx.lineWidth = 0.014 * petal;
+      ctx.lineWidth = 0.014 * size * petal;
       ctx.stroke();
       ctx.globalAlpha = 0.45;
-      ctx.lineWidth = 0.009 * petal;
+      ctx.lineWidth = 0.009 * size * petal;
       for (const s of [scribble!, vein!]) {
         wing(p, s);
         ctx.stroke();
@@ -110,18 +112,18 @@ function draw(ctx: CanvasRenderingContext2D, pose: Pose, trail: [Vec3, Vec3][], 
   ctx.globalCompositeOperation = 'destination-over';
   for (const p of all) if (p.is === 'ball') disc(p.at, p.r + edge / 2, ink.paper);
 
-  // her shadow on the flower: round, straight below her, and paler the higher she is
+  // her shadow: round, straight below her, and paler the higher she is
   const [px, py, pz] = pose.at;
-  const ground = onBloom(px, py);
-  if (ground !== null) {
-    const high = Math.max(0, pz - ground);
-    const size = 0.13 + 0.06 * high;
+  const under = ground(px, py);
+  if (under !== null) {
+    const high = Math.max(0, pz - under);
+    const wide = (0.13 + 0.06 * high) * size;
     ctx.globalAlpha = 0.34 / (1 + 2.6 * high);
     ctx.fillStyle = ink.shadow;
     ctx.beginPath();
     for (let k = 0; k < 24; k++) {
       const turn = (k / 24) * 2 * Math.PI;
-      const p = flat(R, [px + size * Math.cos(turn), py + size * Math.sin(turn), ground]);
+      const p = flat(R, [px + wide * Math.cos(turn), py + wide * Math.sin(turn), under]);
       ctx.lineTo(x(p), y(p));
     }
     ctx.fill();
@@ -141,11 +143,27 @@ function draw(ctx: CanvasRenderingContext2D, pose: Pose, trail: [Vec3, Vec3][], 
 }
 
 /**
- * The bee over the garden. She flies to `to` whenever it changes. Everything she does is drawn on this one canvas,
- * so nothing else on the page is touched while she's in the air, and nothing runs once she's sitting. Tapped while
- * she's flying, she loops the loop.
+ * The bee over the garden. She flies to where `perch` says whenever that changes, or if the petal under her is being
+ * moved (`carried`), she goes along with it. Everything she does is drawn on this one canvas, so nothing else on the
+ * page is touched while she's in the air, and nothing runs once she's sitting. Tapped while she's flying, she loops
+ * the loop.
  */
-export function Bee({ to, first, R, at, onTap, onLoop }: { to: Vec3; first: boolean; R: Mat3; at: Vec; onTap: () => void; onLoop: () => void }) {
+export function Bee({ view, perch, perchAt, watch, turning, carried, hopping, first, onTap, onLoop }: {
+  view: string;
+  perch: Perch;
+  /** Where she is for other numbers, for while the flower under her moves (useNumbers.ts). */
+  perchAt: (n: Numbers) => Perch;
+  watch: (see: (n: Numbers) => void) => () => void;
+  /** The flower is moving on its own canvas (Turning.tsx), and she has to keep up without React. */
+  turning: boolean;
+  carried: boolean;
+  /** Following her dice from petal to petal: her last few flights stay dotted in, and `first` starts them again. */
+  hopping: boolean;
+  first: boolean;
+  onTap: () => void;
+  onLoop: () => void;
+}) {
+  const { to, R, at, size } = perch;
   const canvas = useRef<HTMLCanvasElement>(null);
   const theme = useTheme();
   const reducedMotion = usePrefersReducedMotion();
@@ -156,6 +174,12 @@ export function Bee({ to, first, R, at, onTap, onLoop }: { to: Vec3; first: bool
   /** Seconds since she took off (null: she's sitting), and when in this flight she began a loop. */
   const air = useRef<number | null>(null);
   const loop = useRef<number | null>(null);
+  /** Where this flight ends. It can move while she's on her way. */
+  const goal = useRef({ to, size });
+  const frame = useRef(0);
+  const seen = useRef({ view, R, at });
+  const held = useRef(perch);
+  held.current = perch;
   const tools = useRef<{ ink: Colours; grain: CanvasPattern } | null>(null);
 
   const paint = useRef(() => {});
@@ -163,7 +187,7 @@ export function Bee({ to, first, R, at, onTap, onLoop }: { to: Vec3; first: bool
     const el = canvas.current!;
     const ctx = el.getContext('2d')!;
     if (!tools.current || !el.width) return;
-    draw(ctx, pose.current, trail.current, done.current, R, at, tools.current.ink, tools.current.grain);
+    draw(ctx, pose.current, trail.current, done.current, held.current, tools.current.ink, tools.current.grain);
   };
 
   // her colours, by day and at night
@@ -185,41 +209,66 @@ export function Bee({ to, first, R, at, onTap, onLoop }: { to: Vec3; first: bool
     return () => fit.disconnect();
   }, []);
 
+  // each view has its own coordinates: on the way to the next one, the same spot on the screen gets new numbers
+  useLayoutEffect(() => {
+    const was = seen.current;
+    seen.current = { view, R, at };
+    if (was.view === view) return;
+    const [here, turn] = [apply3(was.R, pose.current.at), (pose.current.heading * Math.PI) / 180];
+    const ahead = unturn(R, apply3(was.R, [Math.cos(turn), Math.sin(turn), 0]));
+    pose.current = {
+      ...pose.current,
+      at: unturn(R, [here[0] + was.at[0] - at[0], here[1] + was.at[1] - at[1], here[2]]),
+      heading: (Math.atan2(ahead[1], ahead[0]) * 180) / Math.PI,
+    };
+    trail.current = [];
+  });
+
   // the flower was turned: she turns with it (in the air she's drawn every frame anyway)
   useLayoutEffect(() => paint.current(), [R, at]);
+  const turned = useRef(perchAt);
+  turned.current = perchAt;
+  useEffect(() => {
+    if (!turning) return;
+    return watch((n) => {
+      held.current = turned.current(n);
+      seen.current = { ...seen.current, R: held.current.R, at: held.current.at };
+      if (air.current === null) paint.current();
+    });
+  }, [turning, watch]);
+
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
 
   const [x, y, z] = to;
-  useEffect(() => {
-    const goal: Vec3 = [x, y, z];
+  useLayoutEffect(() => {
+    goal.current = { to: [x, y, z], size };
     const from = pose.current;
-    if (Math.hypot(x - from.at[0], y - from.at[1], z - from.at[2]) < 1e-6) return;
-    if (reducedMotion) {
-      pose.current = landed(goal, from.heading);
+    if (carried && air.current !== null) return;
+    if (carried || reducedMotion) {
+      pose.current = landed([x, y, z], from.heading, size);
       paint.current();
       return;
     }
-    trail.current = first ? [] : [...trail.current.slice(1 - TRAIL), [from.at, goal]];
-    let frame = 0;
+    if (Math.hypot(x - from.at[0], y - from.at[1], z - from.at[2]) < 1e-6) return;
+    trail.current = first ? [] : [...(hopping ? trail.current.slice(1 - TRAIL) : []), [from.at, [x, y, z]]];
     let start = 0;
     const fly = (now: number) => {
       start ||= now;
       const s = (now - start) / 1000;
-      const straight = flying(from, goal, s);
-      done.current = first ? 1 : progress(from.at, goal, straight.at);
+      const straight = flying(from, goal.current.to, s, goal.current.size);
+      done.current = first ? 1 : progress(from.at, goal.current.to, straight.at);
       pose.current = loop.current === null ? straight : looping(straight, (s - loop.current) / LOOP);
-      paint.current();
       const flown = s >= Math.max(FLIGHT + FOLD, (loop.current ?? 0) + LOOP);
+      if (flown && !hopping) trail.current = [];
+      paint.current();
       air.current = flown ? null : s;
-      if (!flown) frame = requestAnimationFrame(fly);
+      if (!flown) frame.current = requestAnimationFrame(fly);
     };
     air.current = 0;
     loop.current = null;
-    frame = requestAnimationFrame(fly);
-    return () => {
-      cancelAnimationFrame(frame);
-      air.current = null;
-    };
-  }, [x, y, z, first, reducedMotion]);
+    cancelAnimationFrame(frame.current);
+    frame.current = requestAnimationFrame(fly);
+  }, [view, x, y, z, size, first, reducedMotion]);
 
   const tap = () => {
     if (air.current === null) return onTap();
@@ -229,7 +278,7 @@ export function Bee({ to, first, R, at, onTap, onLoop }: { to: Vec3; first: bool
 
   return (
     <div className="garden__bee" aria-hidden="true">
-      <canvas ref={canvas} className="garden__art" />
+      <canvas ref={canvas} />
       {/* where she lands, not where she is: moving anything but the canvas every frame would cost a style and layer check */}
       <span className="garden__tap" onClick={tap} style={{ transform: `${move(add(at, flat(R, to)))} translate(-50%, -50%)` }} />
     </div>

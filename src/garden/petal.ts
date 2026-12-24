@@ -18,10 +18,16 @@ const along = (t: number) => BASE + (LENGTH - BASE) * t;
 const side = (sign: number): Point[] =>
   Array.from({ length: 25 }, (_, i) => ({ x: along(i / 24), y: sign * halfWidth(i / 24) }));
 
-/** The petal's shape as a CSS clip-path, to cut it out of its paper. */
-export const PETAL_SHAPE = `polygon(${[...side(-1), ...side(1).reverse()]
-  .map(({ x, y }) => `${((x / PETAL_PAPER.w) * 100).toFixed(1)}% ${(((y - PETAL_PAPER.y) / PETAL_PAPER.h) * 100).toFixed(1)}%`)
-  .join(',')})`;
+export const PETAL_OUTLINE: Point[] = [...side(-1), ...side(1).reverse()];
+/** Roughly the petal, with room for its wax: only this takes the pointer, because its neighbours' paper overlaps it. */
+export const PETAL_TOUCH: Point[] = [[13, 0], [48.6, -13], [75.6, -19], [95, -14], [108, 0], [95, 14], [75.6, 19], [48.6, 13]].map(([x, y]) => ({ x: x!, y: y! }));
+
+/** A shape on the petal's paper as a CSS clip-path. */
+const clip = (points: Point[]) =>
+  `polygon(${points.map(({ x, y }) => `${((x / PETAL_PAPER.w) * 100).toFixed(1)}% ${(((y - PETAL_PAPER.y) / PETAL_PAPER.h) * 100).toFixed(1)}%`).join(',')})`;
+/** For the garden's stage: the petal cut out of its paper, and the part of it to touch. */
+export const PETAL_SHAPE = clip(PETAL_OUTLINE);
+export const PETAL_TOUCH_SHAPE = clip(PETAL_TOUCH);
 
 function petal(): Point[][] {
   // coloured in with one zigzag that stays just inside the outline, then a vein down the middle

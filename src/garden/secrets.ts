@@ -10,28 +10,30 @@ import type { Numbers } from './views.ts';
 export interface Secret {
   id: string;
   name: string;
+  /** It in one formula, for the note when it's found. */
+  sign: string;
   clue: string;
-  /** What it was, once it's found. */
+  /** What it was, in words, for the paper. */
   say: string;
 }
 
 export const secrets: Secret[] = [
-  { id: 'shear', name: 'A shear', clue: 'Lean on the title.', say: 'Slanted writing is upright writing times a shear. It slides the tops sideways and keeps every area the same, so its determinant is 1.' },
-  { id: 'permutation', name: 'A permutation', clue: 'Touch the rainbow.', say: 'Red turned yellow, yellow turned blue, blue turned red. This matrix only swaps the crayons round, so after three touches every colour is home again: P³ = I.' },
-  { id: 'projection', name: 'A projection', clue: 'Make it rain.', say: 'Every petal that lands is projected onto the ground. Doing it twice changes nothing, because it’s flat already: P² = P.' },
-  { id: 'inverse', name: 'An inverse', clue: 'Stay for the night, then come back to the day.', say: 'One matrix turns every crayon into chalk, and its inverse turns the chalk back: M⁻¹M = I.' },
-  { id: 'origin', name: 'The origin', clue: 'Find the one spot that no matrix can move.', say: 'A0 = 0, whatever A is. The whole garden went round this spot, and it stayed where it was.' },
-  { id: 'diagonal', name: 'A diagonal matrix', clue: 'Straighten the ripples on the pond.', say: 'With no xy term the matrix is diagonal, so its eigenvectors are the x-axis and the y-axis themselves.' },
-  { id: 'star', name: 'Back where it began', clue: 'Grow a sunflower with exactly five arms.', say: 'Five turns of 144° are two whole circles, so R⁵ = I and every fifth seed lines up.' },
-  { id: 'steady', name: 'A steady state', clue: 'Let the bee hop until nothing changes any more.', say: 'Px = x: the flower is now an eigenvector of her matrix, with eigenvalue 1. Google’s PageRank is the same idea, with web pages for petals.' },
-  { id: 'loop', name: 'A full turn', clue: 'Tap the bee while she’s in the air.', say: 'A loop-the-loop is a rotation by 360°, and that’s the identity. She comes out of it exactly as she went in.' },
-  { id: 'identity', name: 'The identity', clue: 'Type a matrix that does nothing at all.', say: 'Nothing happened, and that’s the point: Ix = x for every x.' },
-  { id: 'zero', name: 'The zero matrix', clue: 'Type a matrix that makes the whole flower disappear.', say: 'Every petal went to the origin. The null space is the whole plane, and no matrix can undo it.' },
-  { id: 'nilpotent', name: 'A nilpotent matrix', clue: 'Type a matrix that isn’t zero, but is once you’ve used it twice.', say: 'N isn’t zero, but N² is. Both of its eigenvalues are 0.' },
-  { id: 'i', name: 'The square root of −1', clue: 'Type a matrix whose square is −I.', say: 'J² = −I, so J behaves exactly like the number i. Its eigenvalues are i and −i.' },
-  { id: 'fibonacci', name: 'The Fibonacci matrix', clue: 'Type a matrix whose powers count 1, 1, 2, 3, 5, 8…', say: 'Its bigger eigenvalue is the golden ratio, 1.618…, and the sunflower’s 137.5° comes from that same number.' },
-  { id: 'cat', name: 'The cat map', clue: 'Square the Fibonacci matrix, and look for Billo.', say: 'Wrapped round at the edges, this matrix tears a picture to pieces. Its determinant is 1, so no pixel is ever lost, and after 12 times Billo is back.' },
-  { id: 'proof', name: 'Q.E.D.', clue: 'Read the paper to the very end.', say: 'The little square that ends a proof is called a tombstone. You read as far as this one, so it’s yours.' },
+  { id: 'shear', sign: 'det = 1', name: 'A shear', clue: 'Lean on the title.', say: 'Slanted writing is upright writing times a shear. It slides the tops sideways and keeps every area the same, so its determinant is 1.' },
+  { id: 'permutation', sign: 'P³ = I', name: 'A permutation', clue: 'Touch the rainbow.', say: 'Red turned yellow, yellow turned blue, blue turned red. This matrix only swaps the crayons round, so after three touches every colour is home again: P³ = I.' },
+  { id: 'projection', sign: 'P² = P', name: 'A projection', clue: 'Make it rain.', say: 'Every petal that lands is projected onto the ground. Doing it twice changes nothing, because it’s flat already: P² = P.' },
+  { id: 'inverse', sign: 'M⁻¹M = I', name: 'An inverse', clue: 'Stay for the night, then come back to the day.', say: 'One matrix turns every crayon into chalk, and its inverse turns the chalk back: M⁻¹M = I.' },
+  { id: 'origin', sign: 'A0 = 0', name: 'The origin', clue: 'Find the one spot that no matrix can move.', say: 'A0 = 0, whatever A is. The whole garden went round this spot, and it stayed where it was.' },
+  { id: 'diagonal', sign: 'xᵀDx', name: 'A diagonal matrix', clue: 'Straighten the ripples on the pond.', say: 'With no xy term the matrix is diagonal, so its eigenvectors are the x-axis and the y-axis themselves.' },
+  { id: 'star', sign: 'R⁵ = I', name: 'Back where it began', clue: 'Grow a sunflower with exactly five arms.', say: 'Five turns of 144° are two whole circles, so R⁵ = I and every fifth seed lines up.' },
+  { id: 'steady', sign: 'Px = x', name: 'A steady state', clue: 'Let the bee hop until nothing changes any more.', say: 'Px = x: the flower is now an eigenvector of her matrix, with eigenvalue 1. Google’s PageRank is the same idea, with web pages for petals.' },
+  { id: 'loop', sign: 'R(360°) = I', name: 'A full turn', clue: 'Tap the bee while she’s in the air.', say: 'A loop-the-loop is a rotation by 360°, and that’s the identity. She comes out of it exactly as she went in.' },
+  { id: 'identity', sign: 'Ix = x', name: 'The identity', clue: 'Type a matrix that does nothing at all.', say: 'Nothing happened, and that’s the point: Ix = x for every x.' },
+  { id: 'zero', sign: '0x = 0', name: 'The zero matrix', clue: 'Type a matrix that makes the whole flower disappear.', say: 'Every petal went to the origin. The null space is the whole plane, and no matrix can undo it.' },
+  { id: 'nilpotent', sign: 'N² = 0', name: 'A nilpotent matrix', clue: 'Type a matrix that isn’t zero, but is once you’ve used it twice.', say: 'N isn’t zero, but N² is. Both of its eigenvalues are 0.' },
+  { id: 'i', sign: 'J² = −I', name: 'The square root of −1', clue: 'Type a matrix whose square is −I.', say: 'J² = −I, so J behaves exactly like the number i. Its eigenvalues are i and −i.' },
+  { id: 'fibonacci', sign: 'λ = 1.618…', name: 'The Fibonacci matrix', clue: 'Type a matrix whose powers count 1, 1, 2, 3, 5, 8…', say: 'Its bigger eigenvalue is the golden ratio, 1.618…, and the sunflower’s 137.5° comes from that same number.' },
+  { id: 'cat', sign: 'A¹² = I', name: 'The cat map', clue: 'Square the Fibonacci matrix, and look for Billo.', say: 'Wrapped round at the edges, this matrix tears a picture to pieces. Its determinant is 1, so no pixel is ever lost, and after 12 times Billo is back.' },
+  { id: 'proof', sign: '∎', name: 'Q.E.D.', clue: 'Read this paper to the very end.', say: 'The little square that ends a proof is called a tombstone. You read as far as this one, so it’s yours.' },
 ];
 
 const zero = (n: number) => Math.abs(n) < 1e-9;

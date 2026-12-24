@@ -27,12 +27,14 @@ About, Roles, Hackathon wins, Skills, Projects and Contact, each written in cray
 - **Contact form:** messages go to my inbox through the Gmail API.
 
 ### The project garden (`/garden`)
-Every project is a petal, and linear algebra does the planting. Pick an idea and the same 16 petals rearrange.
-Each idea plays by itself, has a slider, and most can be grabbed: spin the flower, pull an arrow, stretch a ripple.
-A tour goes through all of them. The matrices shown are the ones that place the petals on the page.
+Every project is a petal, and linear algebra does the planting. The first screen is the flower and its bee: the flower
+turns in 3D, and the bee visits the projects. Pick an idea by its picture and the same 16 petals rearrange. Each idea
+plays by itself, has a slider (a ladybird on a stem), and most can be grabbed: spin the flower, pull an arrow, stretch a
+ripple. A tour goes through all of them. The matrices shown are the ones that place the petals on the page.
 
-**The paper** (`/paper`, also as a [PDF](public/a-garden-planted-with-matrices.pdf)) goes through everything on that page,
-from the crayon's wax to the bee's wings, and gives the matrix behind it. The garden's own code draws its figures.
+**The words** are all at the end of the page: a small paper that goes through everything above it, from the crayon's wax to
+the bee's wings, and gives the matrix behind each thing. The garden's own code draws its figures. It's also a page of its
+own (`/paper`) and a [PDF](public/a-garden-planted-with-matrices.pdf).
 
 **The secrets:** the garden and the paper hide 16, each a piece of linear algebra (a cat map with Billo in it, a matrix that
 behaves like *i*, a petal storm that ends in a projection…). The ones you've found are the 1s on the diagonal of a 16 × 16
@@ -81,6 +83,7 @@ Posts are Markdown files in `content/blog/`, turned into pages at build time. Th
   - A drawing is worked out when it comes near the screen, not before.
   - Switching day and night recolours what you can see at once, and the rest in idle moments.
   - Project scenes far off screen aren't rendered.
+  - The garden's 3D flower is 16 buttons at rest, and one canvas with the same matrices while it moves.
   - Changes are measured on the production build with the CPU slowed down.
 
 Add `?lab` to the URL for the crayon test bench.
@@ -190,7 +193,7 @@ docker run -p 8080:8080 --env-file .env.local portfolio   # http://localhost:808
 | `src/sections/` | the landing page sections |
 | `src/projects/` | the project boxes and their animated scenes |
 | `src/garden/` | the project garden: the linear algebra (`linalg.ts`), each idea (`views.ts`), the secrets (`secrets.ts`), the page |
-| `src/paper/` | the paper about the garden, and its figures |
+| `src/paper/` | the paper at the end of the garden (and on `/paper`), and its figures |
 | `src/scribble/` | scribble mode and the sketchpad, including the AI client (`ai.ts`, `answers.ts`) |
 | `src/blog/`, `content/blog/` | the blog pages and posts |
 | `src/data/` | roles, wins, projects, skills and links: one source for the page and the AI |

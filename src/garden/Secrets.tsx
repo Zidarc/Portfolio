@@ -4,7 +4,7 @@ import { Shower } from './Shower.tsx';
 import './Secrets.css';
 
 /** How long the note about a find stays up, in ms. */
-const NOTE_MS = 9000;
+const NOTE_MS = 6000;
 
 /** The note that says what they just found, and the celebration when that was the last one. */
 // (memo, both of these: the page around them re-renders every frame while the flower turns)
@@ -27,10 +27,10 @@ export const Found = memo(function Found() {
         {secret && (
           <button key={secret.id} type="button" className="found__note" onClick={hush} title="Close">
             <b>{secret.name}</b>
-            <span>{secret.say}</span>
+            <span>{secret.sign}</span>
             <small>
-              secret {found.length} of {secrets.length}
-              {all ? '. The determinant is 1!' : ''}
+              {found.length} of {secrets.length}
+              {all ? ' · determinant 1!' : ''}
             </small>
           </button>
         )}
@@ -40,7 +40,7 @@ export const Found = memo(function Found() {
   );
 });
 
-/** The matrix of finds, and a clue to each one that's missing. */
+/** The matrix of finds. */
 export const SecretMatrix = memo(function SecretMatrix() {
   const { found } = useSecrets();
   const n = secrets.length;
@@ -62,42 +62,41 @@ export const SecretMatrix = memo(function SecretMatrix() {
           )}
         </span>
       </div>
-      <div className="secrets__words">
-        <p>
-          The garden and its paper hide {n} secrets, and each one you find puts a 1 on the diagonal of this matrix.
-          Its determinant is all of the diagonal multiplied together, so a single 0 keeps it at 0.
-        </p>
-        <p className="secrets__score">
-          rank {found.length} · determinant {all ? 1 : 0}
-        </p>
-        {all ? (
-          <p>
-            You found every one. S is the identity now, so it has an inverse, and you can{' '}
-            <button type="button" onClick={startOver}>
-              undo it all
-            </button>
-            .
-          </p>
-        ) : (
-          <p>Everything can be found with one finger.</p>
-        )}
-        <details>
-          <summary>{all ? 'What they were' : 'Give me the clues'}</summary>
-          <ol>
-            {secrets.map(({ id, name, clue, say }) => (
-              <li key={id} className={found.includes(id) ? 'is-found' : undefined}>
-                {found.includes(id) ? (
-                  <>
-                    <b>{name}.</b> {say}
-                  </>
-                ) : (
-                  clue
-                )}
-              </li>
-            ))}
-          </ol>
-        </details>
-      </div>
+      <p className="secrets__score">
+        rank {found.length} · determinant {all ? 1 : 0}
+      </p>
+      <a href="#clues">clues ↓</a>
     </div>
   );
 });
+
+/** A clue to each secret that's missing, and what the others were. */
+export function Clues() {
+  const { found } = useSecrets();
+  return (
+    <div id="clues" className="clues">
+      <ol>
+        {secrets.map(({ id, name, clue, say }) => (
+          <li key={id} className={found.includes(id) ? 'is-found' : undefined}>
+            {found.includes(id) ? (
+              <>
+                <b>{name}.</b> {say}
+              </>
+            ) : (
+              clue
+            )}
+          </li>
+        ))}
+      </ol>
+      {found.length === secrets.length && (
+        <p>
+          You found every one. <i>S</i> is the identity now, so it has an inverse, and you can{' '}
+          <button type="button" onClick={startOver}>
+            undo it all
+          </button>
+          .
+        </p>
+      )}
+    </div>
+  );
+}

@@ -1,7 +1,18 @@
 import { useId, useState } from 'react';
 import { grainTile } from '../scribble/brush.ts';
 import { point } from './transform.ts';
-import type { Art } from './views.ts';
+import type { Art, Dot } from './views.ts';
+
+/** Dots that are alike, one after the other, as one path: the seeds move every frame, and one element is quicker than forty. */
+function alike(dots: readonly Dot[]): Dot[][] {
+  const groups: Dot[][] = [];
+  for (const dot of dots) {
+    const last = groups.at(-1)?.[0];
+    if (last?.r === dot.r && last.colour === dot.colour) groups.at(-1)!.push(dot);
+    else groups.push([dot]);
+  }
+  return groups;
+}
 
 /** The lines and dots of a view, in hundredths of a petal. */
 export const Lines = ({ art }: { art: Art }) => (
@@ -9,8 +20,9 @@ export const Lines = ({ art }: { art: Art }) => (
     {art.lines?.map(({ pts, colour, look }, i) => (
       <path key={i} className={look && `is-${look}`} d={`M${pts.map(point).join('L')}`} style={{ color: colour }} />
     ))}
-    {art.dots?.map(({ at, r, colour }, i) => (
-      <circle key={i} cx={at[0] * 100} cy={-at[1] * 100} r={r * 100} style={{ fill: colour }} />
+    {/* (a line of no length with round ends is a dot) */}
+    {alike(art.dots ?? []).map((dots, i) => (
+      <path key={i} d={dots.map(({ at }) => `M${point(at)}h0`).join('')} style={{ color: dots[0]!.colour, strokeWidth: dots[0]!.r * 200 }} />
     ))}
   </>
 );

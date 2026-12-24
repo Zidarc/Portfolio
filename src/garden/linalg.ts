@@ -25,6 +25,8 @@ export const times = (A: Mat3, B: Mat3): Mat3 => {
   const row = (r: Vec3): Vec3 => [0, 1, 2].map((j) => r[0] * B[0][j]! + r[1] * B[1][j]! + r[2] * B[2][j]!) as unknown as Vec3;
   return [row(A[0]), row(A[1]), row(A[2])];
 };
+/** Undoes a rotation: its inverse is its transpose, so this is dot products with its columns. */
+export const unturn = (R: Mat3, x: Vec3): Vec3 => add3(add3(scale3(x[0], R[0]), scale3(x[1], R[1])), scale3(x[2], R[2]));
 export const add3 = (u: Vec3, v: Vec3): Vec3 => [u[0] + v[0], u[1] + v[1], u[2] + v[2]];
 export const scale3 = (k: number, v: Vec3): Vec3 => [k * v[0], k * v[1], k * v[2]];
 /** kA */

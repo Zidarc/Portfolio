@@ -1,19 +1,21 @@
 /// <reference lib="dom" />
 import { readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { projects } from '../src/data/projects.ts';
 import { arc, flying, FLIGHT, FOLD, landed, looping, parts } from '../src/garden/bee.ts';
 import { petals } from '../src/garden/beds.ts';
-import { angleBetween, apply, apply3, det, dot, eigenSymmetric, eigenvectors, mul, norm, scale, type Mat, type Vec, type Vec3 } from '../src/garden/linalg.ts';
+import { add, angleBetween, apply, apply3, det, dot, eigenSymmetric, eigenvectors, mul, norm, scale, unturn, type Mat, type Vec, type Vec3 } from '../src/garden/linalg.ts';
 import { HOME, hop, SIDE, stir } from '../src/garden/cat.ts';
 import { swapped, toNight } from '../src/garden/colour.ts';
-import { turn3 } from '../src/garden/lily.ts';
+import { flat, turn3 } from '../src/garden/lily.ts';
 import { secretIn, secrets } from '../src/garden/secrets.ts';
-import { beeAfter, beeNow, beeRoute, hops, tries, views } from '../src/garden/views.ts';
+import { beeAfter, beeNow, beeOn, beeRoute, hopFrom, hops, tries, views } from '../src/garden/views.ts';
 
 const view = (id: string) => views.find((v) => v.id === id)!;
 const E1: Vec = [1, 0];
 const at = (x: number, free: readonly number[] = []) => ({ x, free });
+/** Picks an idea by its picture. */
+const idea = (page: Page, id: string) => page.locator(`.garden__ideas button[aria-label="${view(id).idea}"]`).click();
 
 test.describe('the maths the garden claims', () => {
   test.skip(({ isMobile }) => isMobile, 'no page needed: once is enough');
@@ -62,6 +64,26 @@ test.describe('the maths the garden claims', () => {
     expect(last.folded).toBeCloseTo(1, 2);
   });
 
+  test('in every flat view the bee stands on the picked project', () => {
+    for (const v of views.filter((v) => !['lily', 'markov'].includes(v.id))) {
+      const now = at(v.knob.start, v.free);
+      petals.forEach((_, i) => {
+        const place = v.place(i, now, i);
+        const { to, R, at: shift } = beeOn(v, now, i, place);
+        const feet = add(shift, flat(R, [to[0], to[1], 0]));
+        const on = v.shape === 'star' ? place.t : add(place.t, apply(place.m, [0.66, 0]));
+        feet.forEach((n, k) => expect(n, `${v.id} ${i}`).toBeCloseTo(on[k]!));
+      });
+    }
+  });
+
+  test('she visits other projects with the odds of her matrix', () => {
+    const n = 4000;
+    const visits = petals.map(() => 0);
+    for (let k = 0; k < n; k++) visits[hopFrom(3, (k + 0.5) / n)]!++;
+    visits.forEach((v, i) => expect(v / n).toBeCloseTo(hops[3]![i]!, 2));
+  });
+
   test('her parts are painted from the back to the front', () => {
     const depths = parts(landed([0, 0, 0], 200), turn3(30, 46)).map((p) => p.depth);
     expect(depths).toEqual([...depths].sort((x, y) => x - y));
@@ -72,6 +94,7 @@ test.describe('the maths the garden claims', () => {
     const [u, v]: Vec3[] = [apply3(R, [1, 2, 2]), apply3(R, [2, -2, 1])];
     expect(norm(u!)).toBeCloseTo(3);
     expect(dot(u!, v!)).toBeCloseTo(0);
+    unturn(R, u!).forEach((n, k) => expect(n).toBeCloseTo([1, 2, 2][k]!));
   });
 
   test('any matrix: Av = λv for the eigenvectors drawn, and the determinant said is the one used', () => {
@@ -172,17 +195,17 @@ test('every idea plants the garden, and a petal can be picked and turned', async
   await expect(page).toHaveTitle(/garden/);
   await expect(page.locator('.garden__petal')).toHaveCount(projects.length);
   for (const v of views) {
-    await page.locator('.garden__ideas button', { hasText: v.idea }).click();
-    await expect(page.getByRole('heading', { name: v.title })).toBeVisible();
+    await idea(page, v.id);
+    await expect(page.locator('.garden__about').getByRole('heading', { name: v.idea })).toBeVisible();
     const slider = page.getByRole('slider');
     await slider.press('End');
     await slider.press('Home');
     expect(await page.locator('.garden__petal').first().getAttribute('style')).not.toContain('NaN');
   }
-  await page.locator('.garden__ideas button', { hasText: 'Rotation matrices' }).click();
+  await idea(page, 'rotation');
   await page.locator('.garden__petal[aria-label="Ishara"]').click();
   await expect(page.locator('.garden__picked')).toContainText('Ishara');
-  await page.getByRole('link', { name: /open its box/ }).click();
+  await page.locator('.garden__picked').click();
   await expect(page.locator('#box-ishara')).toBeInViewport();
   expect(errors).toEqual([]);
 });
@@ -190,7 +213,6 @@ test('every idea plants the garden, and a petal can be picked and turned', async
 test('the drawing can be moved by hand, and a matrix typed in', async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/garden');
-  const idea = (name: string) => page.locator('.garden__ideas button', { hasText: name }).click();
   const drag = async (from: { x: number; y: number }, dx: number, dy: number) => {
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();
@@ -204,12 +226,12 @@ test('the drawing can be moved by hand, and a matrix typed in', async ({ page, i
   };
   const slider = page.getByRole('slider');
 
-  await idea('Markov');
+  await idea(page, 'markov');
   const hops = Number(await slider.inputValue());
   await page.locator('.garden__tap').click();
   await expect(slider).toHaveValue(String(hops + 1));
 
-  await idea('Determinants');
+  await idea(page, 'matrix');
   const cell = page.getByLabel('row 1, column 1');
   await cell.fill('0');
   await page.getByLabel('row 2, column 1').fill('0');
@@ -223,18 +245,61 @@ test('the drawing can be moved by hand, and a matrix typed in', async ({ page, i
   expect(Number(await cell.inputValue())).toBeGreaterThan(0.8);
 
   // turning the flower, starting on a petal, isn't picking that petal
-  await idea('Rotation matrices');
-  const pickedBefore = await page.locator('.garden__picked h2').textContent();
+  await idea(page, 'rotation');
+  const pickedBefore = await page.locator('.garden__picked').textContent();
   await drag(await middle('.garden__petal[aria-label="Tiny Fast"]'), 0, -120);
   expect(Number(await slider.inputValue())).toBeGreaterThan(10);
-  await expect(page.locator('.garden__picked h2')).toHaveText(pickedBefore!);
+  await expect(page.locator('.garden__picked')).toHaveText(pickedBefore!);
 
   // the bee's flower turns without making her hop
-  await idea('Markov');
+  await idea(page, 'markov');
   const place = await page.locator('.garden__petal').first().getAttribute('style');
   await drag(await middle('.garden__stage'), 80, 30);
   await expect(slider).toHaveValue(String(hops));
   expect(await page.locator('.garden__petal').first().getAttribute('style')).not.toBe(place);
+});
+
+test('the flower turns by itself, and a tap on it picks a petal without stopping it', async ({ page, isMobile }) => {
+  await page.goto('/garden');
+  const stage = page.locator('.garden__stage');
+  await expect(stage).toHaveClass(/is-moving/, { timeout: 15_000 });
+  await expect(page.locator('.garden__turning')).toBeVisible();
+  const box = (await stage.boundingBox())!;
+  const petal = box.height / 2.5;
+  // whichever petal is under the finger once the press has made them buttons again
+  await page.evaluate(() =>
+    addEventListener('pointerdown', (e) => {
+      document.body.dataset.pressed = document.elementFromPoint(e.clientX, e.clientY)?.closest('.garden__petal')?.getAttribute('aria-label') ?? '';
+    }),
+  );
+  let pressed = '';
+  for (let k = 0; k < 6 && !pressed; k++) {
+    const spot = [box.x + box.width / 2 + (k % 2 ? 0.7 : -0.7) * petal, box.y + box.height / 2 + (0.05 + 0.06 * k) * petal] as const;
+    await (isMobile ? page.touchscreen.tap(...spot) : page.mouse.click(...spot));
+    pressed = (await page.locator('body').getAttribute('data-pressed')) ?? '';
+  }
+  expect(pressed).not.toBe('');
+  await expect(page.locator('.garden__picked')).toContainText(pressed);
+  await expect(stage).toHaveClass(/is-moving/);
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await expect(stage).not.toHaveClass(/is-moving/);
+  await expect(page.locator('.garden__petal').first()).toBeVisible();
+});
+
+test('the words are at the end, one link away from the flower and back', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/garden');
+  await idea(page, 'spiral');
+  await page.locator('.garden__about a').click();
+  const words = page.locator('#about-spiral');
+  await expect(words).toBeInViewport();
+  await expect(words).toContainText('golden');
+  await page.locator('#about-eigen').getByRole('link', { name: /try it/ }).click();
+  await expect(page.locator('.garden__stage')).toHaveAttribute('data-view', 'eigen');
+  await expect(page.locator('.garden__stage')).toBeInViewport();
+  // they're the last thing on the page
+  expect(await page.evaluate(() => document.querySelector('main')!.lastElementChild!.matches('.garden__words'))).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
 
 test('secrets are found by touch, kept, and undone once the matrix is full', async ({ page }) => {
@@ -248,14 +313,18 @@ test('secrets are found by touch, kept, and undone once the matrix is full', asy
   const note = (await page.locator('.found__note').boundingBox())!;
   expect(note.x + note.width).toBeLessThanOrEqual(page.viewportSize()!.width);
   expect(note.y + note.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+  // Humsaya's petal is pure red, and red turns yellow
+  const petal = page.locator('.garden__petal[aria-label="Humsaya"]');
+  await expect(petal).toHaveAttribute('style', /crayon-red\) 100%/);
   await page.getByRole('button', { name: 'The rainbow' }).click();
-  await expect(page.locator('.garden__mix')).toContainText('0 red + 1 yellow + 0 blue');
+  await expect(petal).toHaveAttribute('style', /crayon-red\) 0%.*crayon-yellow\) 100%/);
   await page.getByRole('button', { name: 'A cloud' }).click();
+  await idea(page, 'rotation');
   await page.getByRole('button', { name: 'The middle of the flower' }).click();
   await page.locator('.garden__theme').click();
   await page.locator('.garden__theme').click();
   await expect(score).toHaveText('rank 5 · determinant 0');
-  await page.locator('.garden__ideas button', { hasText: 'Complex eigenvalues' }).click();
+  await idea(page, 'spiral');
   await page.getByRole('slider').fill('144');
   await expect(score).toHaveText('rank 6 · determinant 0');
 
@@ -263,9 +332,10 @@ test('secrets are found by touch, kept, and undone once the matrix is full', asy
   await page.evaluate((ids) => localStorage.setItem('garden-secrets', JSON.stringify(ids)), secrets.map((s) => s.id).filter((id) => id !== 'proof'));
   await page.goto('/paper');
   await page.getByRole('button', { name: 'End of proof' }).click();
-  await expect(page.locator('.found')).toContainText('The determinant is 1');
+  await expect(page.locator('.found')).toContainText('determinant 1');
   await page.goto('/garden');
   await expect(score).toHaveText('rank 16 · determinant 1');
+  await page.getByRole('link', { name: /clues/ }).click();
   await page.getByRole('button', { name: 'undo it all' }).click();
   await expect(score).toHaveText('rank 0 · determinant 0');
 });
@@ -281,7 +351,7 @@ test('the paper has every figure, and its PDF is there', async ({ page, request 
   const pdf = await request.get((await page.getByRole('link', { name: 'Get it as a PDF' }).getAttribute('href'))!);
   expect((await pdf.body()).subarray(0, 4).toString()).toBe('%PDF');
   await page.locator('a[href="/garden#eigen"]').click();
-  await expect(page.getByRole('heading', { name: 'Wind in the petals' })).toBeVisible();
+  await expect(page.locator('.garden__stage')).toHaveAttribute('data-view', 'eigen');
   expect(errors).toEqual([]);
 });
 

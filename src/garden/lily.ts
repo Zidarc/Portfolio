@@ -37,11 +37,19 @@ export function standing(R: Mat3, round: number, up: number, size: number, wide 
   };
 }
 
-export function lily(i: number, R: Mat3): { m: Mat; depth: number } {
+/** How petal i stands. Each ring starts a bit further round, so its petals fill the gaps of the ring below. */
+function stood(i: number) {
   const { ring, nth, of } = inRings(i, SIZES);
-  const { up, size } = RINGS[ring]!;
-  // each ring starts a bit further round, so petals fill the gaps of the ring below
-  return standing(R, (nth / of) * 360 + ring * 25, up, size, WIDE);
+  return { round: (nth / of) * 360 + ring * 25, ...RINGS[ring]! };
+}
+export function lily(i: number, R: Mat3): { m: Mat; depth: number } {
+  const { round, up, size } = stood(i);
+  return standing(R, round, up, size, WIDE);
+}
+/** Just inside the tip of petal i, for the bee to sit on. */
+export function perch(i: number): Vec3 {
+  const { round, up, size } = stood(i);
+  return scale3(0.9 * size, toward(round, up));
 }
 
 /** Where a point in space is seen. */

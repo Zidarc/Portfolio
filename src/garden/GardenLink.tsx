@@ -77,7 +77,7 @@ export function GardenLink() {
       <span className="garden-link__words">
         <b>The project garden →</b>
         <span>
-          All {petals.length} projects, one petal each. Linear algebra does the planting, you can play with it, and it’s full of secrets.
+          All {petals.length} projects, one petal each. Grab it, turn it, find its secrets.
         </span>
       </span>
     </a>

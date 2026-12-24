@@ -6,7 +6,7 @@ import { about, add3, apply3, norm, scale3, sized, times, type Mat, type Mat3, t
  * the screen. Her wings are flat, so like every petal each ends up as the petal drawing times a 2 x 2 matrix.
  */
 
-/** Her length, in petals. */
+/** Her length, in petals, at size 1. */
 const SIZE = 0.4;
 /** How high she stands: her feet to her middle. */
 export const STANDS = 0.3 * SIZE;
@@ -22,6 +22,8 @@ export interface Pose {
   /** How far her wings are up, in degrees, and folded back, 0 to 1. */
   wings: number;
   folded: number;
+  /** Smaller where the petals are small. */
+  size: number;
 }
 
 /** A part on the screen, with how near it is, so the nearest can go on top. */
@@ -61,8 +63,8 @@ const WINGS = [
   { root: [0.02, 0.07, 0.19], long: 0.56, wide: 0.95, back: 0.95 },
 ] as const;
 
-export function parts({ at, heading, pitch, wings, folded }: Pose, R: Mat3): Part[] {
-  const M = sized(SIZE, times(R, times(about(2, heading), about(1, -pitch))));
+export function parts({ at, heading, pitch, wings, folded, size }: Pose, R: Mat3): Part[] {
+  const M = sized(SIZE * size, times(R, times(about(2, heading), about(1, -pitch))));
   const [x, y, z] = apply3(R, at);
   const seen = (p: Vec3): Vec3 => {
     const q = apply3(M, p);
@@ -71,7 +73,7 @@ export function parts({ at, heading, pitch, wings, folded }: Pose, R: Mat3): Par
   return [
     ...BALLS.map(({ at, r, ink }): Part => {
       const p = seen(at);
-      return { is: 'ball', at: [p[0], p[1]], r: r * SIZE, ink, depth: p[2] };
+      return { is: 'ball', at: [p[0], p[1]], r: r * SIZE * size, ink, depth: p[2] };
     }),
     ...LINES.map((line): Part => {
       const ps = line.map(seen);
@@ -97,7 +99,7 @@ export function parts({ at, heading, pitch, wings, folded }: Pose, R: Mat3): Par
 // ---------- flying ----------
 
 /** She comes in from here, the first time. */
-export const FAR: Vec3 = [1.9, -1.3, 1.2];
+export const FAR: Vec3 = [3, -1.3, 1.2];
 
 /** `t` of the way (0 to 1) along a flight: straight across, and up and over. */
 export function arc(from: Vec3, to: Vec3, t: number): Vec3 {
@@ -116,10 +118,10 @@ const RESTING = { wings: 38, folded: 1 };
 const ease = (t: number) => t * t * t * (t * (6 * t - 15) + 10);
 const part = (t: number) => Math.max(0, Math.min(1, t));
 
-export const landed = (at: Vec3, heading: number): Pose => ({ at, heading, pitch: 0, ...RESTING });
+export const landed = (at: Vec3, heading: number, size = 1): Pose => ({ at, heading, pitch: 0, size, ...RESTING });
 
 /** Her pose `s` seconds into a flight. She turns to face where she's going as she takes off. */
-export function flying(from: Pose, to: Vec3, s: number): Pose {
+export function flying(from: Pose, to: Vec3, s: number, size = 1): Pose {
   const t = ease(part(s / FLIGHT));
   const [dx, dy] = [to[0] - from.at[0], to[1] - from.at[1]];
   const aim = Math.hypot(dx, dy) < 0.01 ? from.heading : Math.atan2(dy, dx) * (180 / Math.PI);
@@ -133,6 +135,7 @@ export function flying(from: Pose, to: Vec3, s: number): Pose {
     pitch: 26 * Math.sin(2 * Math.PI * t) * (t < 0.5 ? 1 : 0.7),
     wings: beat + (RESTING.wings - beat) * fold,
     folded: Math.max(fold, from.folded * unfold),
+    size: from.size + (size - from.size) * t,
   };
 }
 

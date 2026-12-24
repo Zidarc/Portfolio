@@ -1,4 +1,4 @@
-/* /paper: set like a printed paper, but drawn on by the garden */
+/* the paper, at the end of the garden and on /paper: set like a printed one, but drawn on by the garden */
 
 .paper,
 .paper__top {
@@ -44,12 +44,12 @@
   text-align: center;
 }
 
-.paper h1 {
+.paper .paper__title {
   margin: 2rem 0 0.8rem;
   font-size: inherit;
 }
 
-.paper h1 .crayon {
+.paper__title .crayon {
   max-width: 100%;
   margin: 0 auto;
 }
@@ -65,16 +65,17 @@
 }
 
 .paper h2 {
+  clear: both;
   margin: 2.4rem 0 0.7rem;
   font-size: 1.4rem;
   line-height: 1.25;
 }
 
-.paper h2:not(.is-plain) {
+.paper h2:not(.is-plain, .paper__title) {
   counter-increment: section;
 }
 
-.paper h2:not(.is-plain)::before {
+.paper h2:not(.is-plain, .paper__title)::before {
   content: counter(section) '\2002';
   color: var(--ink-green);
 }
@@ -144,20 +145,42 @@
 .paper figure {
   margin: 0.4rem auto 1.4rem;
   max-width: 24rem;
-  counter-increment: figure;
   break-inside: avoid;
 }
 
-.paper__figures {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem 1.6rem;
-  margin: 1rem 0 0.6rem;
+/* (not on the figure in an idea: in the garden each idea keeps its counters to itself) */
+.paper > figure,
+.paper__idea {
+  counter-increment: figure;
 }
 
-.paper__figures figure {
-  width: 100%;
-  margin: 0 0 0.6rem;
+/* an idea: its picture beside the words */
+.paper__idea {
+  margin-top: 1.6rem;
+  scroll-margin-top: 1rem;
+}
+
+.paper__idea::after {
+  content: '';
+  display: block;
+  clear: both;
+}
+
+.paper h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1.15rem;
+  line-height: 1.3;
+}
+
+.paper__idea figure {
+  float: right;
+  width: 42%;
+  margin: 0 0 0.6rem 1.6rem;
+}
+
+/* (a formula stays in its own column) */
+.paper__idea .eq {
+  overflow: hidden;
 }
 
 .paper figcaption {
@@ -173,44 +196,6 @@
 
 .paper__try {
   white-space: nowrap;
-}
-
-.garden__art.plant {
-  position: static;
-  display: block;
-  width: 100%;
-  height: auto;
-  translate: none;
-  overflow: hidden;
-}
-
-.plant :is(path, text) {
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.plant text {
-  fill: var(--ink);
-  font-size: 15px;
-  font-style: italic;
-}
-
-#petal path,
-#star path {
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-#petal .plant__fill {
-  fill: var(--fill, color-mix(in srgb, currentColor 22%, transparent));
-  stroke: none;
-}
-
-/* in 3D a petal hides the ones behind it */
-.plant.is-solid use {
-  --fill: color-mix(in srgb, currentColor 38%, var(--paper));
 }
 
 .plant--bee path {
@@ -279,8 +264,10 @@
     font-size: 1.04rem;
   }
 
-  .paper__figures {
-    gap: 0.4rem 0.8rem;
+  .paper__idea figure {
+    float: none;
+    width: 78%;
+    margin: 0 auto 0.6rem;
   }
 
   .paper figcaption {
@@ -314,6 +301,7 @@
   .paper__top,
   .paper__get,
   .paper__try,
+  .clues,
   .found {
     display: none;
   }
@@ -325,7 +313,7 @@
     line-height: 1.45;
   }
 
-  .paper h1 {
+  .paper .paper__title {
     margin-top: 0;
   }
 
@@ -334,10 +322,16 @@
     break-after: avoid;
   }
 
-  .paper__figures {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.4rem 0.9rem;
-    break-inside: avoid;
+  .paper__idea {
+    margin-top: 1rem;
+  }
+
+  .paper h3 {
+    break-after: avoid;
+  }
+
+  .paper__idea figure {
+    width: 27%;
   }
 
   .paper figcaption {
