@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import type { Knob, Numbers } from './views.ts';
 
 /** How long the petals take to fly to a new view (garden.css), and then its opening run, in seconds. */
@@ -13,7 +14,7 @@ const HOP = 1.35;
 const FLICK = 0.7;
 
 /** Only whole hops or waves: the petals glide from one to the next instead of following every frame. */
-const inHops = ({ step, max, min }: Knob) => step === 1 && max - min <= 20;
+export const inHops = ({ step, max, min }: Knob) => step === 1 && max - min <= 20;
 export const snap = ({ step }: Knob, x: number) => Number((Math.round(x / step) * step).toFixed(2));
 const wrap = (x: number) => ((x % 360) + 360) % 360;
 
@@ -22,7 +23,7 @@ const REST = 200;
 
 /**
  * The view's numbers, and everything that moves them: the opening run, the play button, a flick of the hand. While they
- * move, whoever is watching (Turning.tsx) is told about every step instead of React, which catches up when they rest.
+ * move, whoever is watching (Moving.tsx) is told about every step instead of React, which catches up when they rest.
  */
 export function useNumbers(first: Numbers) {
   const numbers = useRef(first);
@@ -35,9 +36,28 @@ export function useNumbers(first: Numbers) {
   const frame = useRef(0);
   const rest = useRef(0);
   const watchers = useRef(new Set<(n: Numbers) => void>());
+  const telling = useRef(0);
+  /** A finger is down. It may keep still for a while without that being the end of it. */
+  const held = useRef(false);
+  /** Like `moving`, but known at once: a quick finger is gone again before the page has been rendered. */
+  const following = useRef(false);
 
+  const tell = useCallback(() => {
+    telling.current = 0;
+    watchers.current.forEach((see) => see(numbers.current));
+  }, []);
+  /** Once a frame is enough: a finger can report more often than the screen can show. */
+  const tellSoon = () => {
+    telling.current ||= requestAnimationFrame(tell);
+  };
   const settle = useCallback(() => {
     clearTimeout(rest.current);
+    // (what they've been told has to be what React is about to show)
+    if (telling.current) {
+      cancelAnimationFrame(telling.current);
+      tell();
+    }
+    following.current = false;
     setMoving(false);
     refresh();
   }, []);
@@ -52,6 +72,7 @@ export function useNumbers(first: Numbers) {
   useEffect(
     () => () => {
       cancelAnimationFrame(frame.current);
+      cancelAnimationFrame(telling.current);
       clearTimeout(rest.current);
     },
     [],
@@ -60,12 +81,21 @@ export function useNumbers(first: Numbers) {
   /** `follow`: the petals keep up with it frame by frame, instead of gliding there. */
   const put = (next: Partial<Numbers>, follow: boolean) => {
     numbers.current = { ...numbers.current, ...next };
+    following.current = follow;
     setLive(follow);
     setMoving(follow);
     clearTimeout(rest.current);
-    if (follow) rest.current = window.setTimeout(settle, REST);
-    if (follow && watchers.current.size) watchers.current.forEach((see) => see(numbers.current));
+    if (follow && !held.current) rest.current = window.setTimeout(settle, REST);
+    if (follow && watchers.current.size) tellSoon();
     else refresh();
+  };
+
+  /** One hop or wave further. With the flower in somebody's hand it stays as it's drawn, or it would blink. */
+  const hop = (x: number) => {
+    if (!held.current || !watchers.current.size) return put({ x }, false);
+    numbers.current = { ...numbers.current, x };
+    flushSync(refresh); // (the bee has to have left before she's told where she's going)
+    tell();
   };
 
   /** Sets x to `at(seconds)` every frame, until it's null. */
@@ -78,7 +108,10 @@ export function useNumbers(first: Numbers) {
         const x = at((time - start) / 1000);
         if (x === null) return stop();
         // (nothing to do between hops, so nothing on the page is asked to change)
-        if (x !== numbers.current.x) put({ x }, !inHops(knob));
+        if (x !== numbers.current.x) {
+          if (inHops(knob)) hop(x);
+          else put({ x }, true);
+        }
       }
       frame.current = requestAnimationFrame(tick);
     };
@@ -95,24 +128,40 @@ export function useNumbers(first: Numbers) {
   };
 
   return {
+    /** As React last knew them. */
     now: numbers.current,
+    /** As they are, halfway through a move too. */
+    latest: useCallback(() => numbers.current, []),
     live,
     moving,
     playing,
     stop,
+    settle,
     play,
+    /** Are the numbers ahead of what React has shown? */
+    ahead: useCallback(() => following.current, []),
+    /** A finger came down, and perhaps everything stops under it. */
+    hold: (still: boolean) => {
+      held.current = true;
+      clearTimeout(rest.current);
+      if (still) cancel();
+    },
+    release: () => {
+      held.current = false;
+      if (following.current) rest.current = window.setTimeout(settle, REST);
+    },
     /** Tells `see` about every step while the numbers move. Returns how to stop that. */
     watch: useCallback((see: (n: Numbers) => void) => {
       watchers.current.add(see);
       return () => void watchers.current.delete(see);
     }, []),
-    /** Set by hand. */
-    set: (knob: Knob, change: (n: Numbers) => Partial<Numbers>, follow = true) => {
+    /** Set by hand. Whole hops and waves glide there. */
+    set: (knob: Knob, change: (n: Numbers) => Partial<Numbers>, follow = !inHops(knob)) => {
       cancel();
       const next = change(numbers.current);
       // (the slider may stand at either end of the circle)
       const over = knob.round && next.x !== undefined && (next.x < 0 || next.x > 360);
-      put(over ? { ...next, x: wrap(next.x!) } : next, follow && !inHops(knob));
+      put(over ? { ...next, x: wrap(next.x!) } : next, follow);
     },
     /** Look at it from somewhere else. It can carry on playing meanwhile. */
     look: (change: (free: readonly number[]) => readonly number[]) => put({ free: change(numbers.current.free) }, true),

@@ -91,7 +91,7 @@ export function grainTile(): string {
   const size = 96;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
-  const ctx = canvas.getContext('2d')!;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!; // (reading it back off the GPU is slow)
   const img = ctx.createImageData(size, size);
   for (let i = 0; i < img.data.length; i += 4) {
     const r = Math.random();

@@ -353,11 +353,14 @@ export default function Paper({ inGarden }: { inGarden?: boolean }) {
       <p>
         A finger on the screen is at a point <b>q</b> in pixels. To know what it’s touching, the page undoes its own map: <b>p</b> ={' '}
         <i>F</i>(<b>q</b> − <b>q</b><sub>0</sub>)/<i>s</i>, where <b>q</b><sub>0</sub> is the middle of the flower and <i>s</i> is a petal’s length in
-        pixels. When you pull an arrow, <b>p</b> is (up to its scale) a column of the matrix.
+        pixels. When you pull an arrow, <b>p</b> plus the small gap you first took hold with is (up to its scale) a column of
+        the matrix. Where there’s nothing to take hold of, the page takes the dot product of your drag and (1, 1), so up and to
+        the right are both more.
       </p>
       <p>
         The ladybird on the side climbs from <i>a</i> to <i>b</i>, and part of the way up, at <i>s</i>, the number she stands
-        for is the linear combination (1 − <i>s</i>)<i>a</i> + <i>sb</i>.
+        for is the linear combination (1 − <i>s</i>)<i>a</i> + <i>sb</i>. Halfway between two hops, the bee’s odds are the same
+        kind of combination, of the odds before and after.
       </p>
       <p>
         Flick the flower and it coasts to a stop. Its angle <i>θ</i> and speed <i>ω</i> follow a linear system,

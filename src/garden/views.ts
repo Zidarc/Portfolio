@@ -5,7 +5,7 @@ import {
   add, add3, angleBetween, apply, det, diag, direction, dot, eigenSymmetric, eigenvectors, mul, norm, rotation, scale, step, straighten,
   transpose, type Mat, type Mat3, type Vec, type Vec3,
 } from './linalg.ts';
-import { STANDS } from './bee.ts';
+import { landed, STANDS, type Pose } from './bee.ts';
 import { isFibonacci } from './secrets.ts';
 import { bloom, flat, lily, onBloom, perch, seeds, spot, stem, turn3 } from './lily.ts';
 
@@ -23,6 +23,7 @@ const nameOf = (i: number) => petals[i]!.project.name;
 export const tools = [...new Set(projects.flatMap((p) => p.stack))];
 /** Each project as a vector: a 1 for every tool it uses. */
 const toolVectors = petals.map(({ project }) => tools.map((t) => Number(project.stack.includes(t))));
+const angles = toolVectors.map((u) => toolVectors.map((v) => angleBetween(u, v)));
 
 /** Hop weights: the tools two projects share, plus a little so the bee can get anywhere (which makes the chain regular). */
 const HOP_ANYWHERE = 0.15;
@@ -38,10 +39,13 @@ export const hops = toolVectors.map((u, j) => {
 /** The odds of where she is, hop by hop, for each petal she can start on: worked out once, then looked up. */
 const odds = petals.map((_, start) => [petals.map((_, i) => Number(i === start))]);
 
+/** (Halfway between two hops, while the slider is being pulled: a mix of both.) */
 export function beeAfter(n: number, start: number): number[] {
   const known = odds[start]!;
-  while (known.length <= n) known.push(step(hops, known.at(-1)!));
-  return known[n]!;
+  while (known.length <= Math.ceil(n)) known.push(step(hops, known.at(-1)!));
+  const k = Math.floor(n);
+  const now = known[k]!;
+  return k === n ? now : now.map((p, i) => p + (n - k) * (known[k + 1]![i]! - p));
 }
 
 /** Where she hops next from petal i: a throw of the dice (0 to 1), weighted by the column she's on. */
@@ -113,6 +117,10 @@ export interface View {
   /** Names are at least this far from the middle, so they clear what's drawn there. */
   clear?: number;
   shape?: 'star';
+  /** How far from the middle things get, if that's further than the stage does. */
+  reach?: number;
+  /** Its lines go over the petals, not under them. */
+  over?: boolean;
   /** The bee's size, if the petals are small here. */
   bee?: number;
   place: (i: number, now: Numbers, picked: number) => Place;
@@ -121,7 +129,7 @@ export interface View {
   read: (now: Numbers, picked: number) => { name: string; matrix?: readonly (readonly number[])[]; note: string };
   /** Dragging anywhere from one point to another adds this much to x, and to each free number (a tilt first). */
   spin?: (from: Vec, to: Vec) => readonly number[];
-  /** Handles to pull instead: where they are, and what pulling one to a point sets. */
+  /** Handles to pull instead (dragging anywhere pulls the nearest): where they are, and what pulling one to a point sets. */
   grips?: (now: Numbers) => Vec[];
   pull?: (to: Vec, grip: number, now: Numbers) => Partial<Numbers>;
 }
@@ -135,7 +143,7 @@ const INK = 'var(--crayon-graphite)';
 const BLUE = 'var(--crayon-blue)';
 const RED = 'var(--crayon-red)';
 const PURPLE = 'var(--crayon-purple)';
-const clamp = (n: number, min = 0, max = 1) => Math.max(min, Math.min(max, n));
+export const clamp = (n: number, min = 0, max = 1) => Math.max(min, Math.min(max, n));
 export const fix = (n: number, digits = 2) => (Math.abs(n) < 0.5 * 10 ** -digits ? 0 : n).toFixed(digits);
 
 /** An arrow from the middle to v. */
@@ -199,17 +207,26 @@ const BLOOM_AT: Vec = [0, 0.04];
 /** The likelier she's on it, the longer the petal. (The small power: 1 in 16 still has to look like a petal.) */
 const likely = (p: number) => 0.28 + 0.97 * p ** 0.27;
 
-/** Which petal she's on now, where on it she stands, and how the flower is turned. */
-export function beeNow({ x, free: [tilt = 0, turn = 0] }: Numbers, picked: number): { to: Vec3; R: Mat3; at: Vec } {
-  const i = beeRoute[picked]![x]!;
-  const size = likely(beeAfter(x, picked)[i]!);
-  return { to: add3(spot(i * TURN, 0.66 * size), [0, 0, STANDS]), R: turn3(turn, tilt), at: BLOOM_AT };
+/** Which petal she's on now (or halfway to), where on it she stands, and how the flower is turned. */
+export function beeNow({ x, free: [tilt = 0, turn = 0] }: Numbers, picked: number): Pick<Perch, 'to' | 'midway' | 'R' | 'at'> {
+  const now = beeAfter(x, picked);
+  const stand = (hop: number): Vec3 => {
+    const i = beeRoute[picked]![Math.max(0, hop)]!;
+    return add3(spot(i * TURN, 0.66 * likely(now[i]!)), [0, 0, STANDS]);
+  };
+  const place = { to: stand(Math.ceil(x)), R: turn3(turn, tilt), at: BLOOM_AT };
+  const k = Math.floor(x);
+  if (k === x) return place;
+  const [before, from] = [stand(k - 1), stand(k)];
+  return { ...place, midway: { from: landed(from, direction([from[0] - before[0], from[1] - before[1]])), t: x - k } };
 }
 
 /** Everything the page needs to draw her. */
 export interface Perch {
   /** Where she stands, in coordinates that R turns and `at` moves. */
   to: Vec3;
+  /** She isn't there yet: the slider is this far (0 to 1) through her flight from here. */
+  midway?: { from: Pose; t: number };
   R: Mat3;
   at: Vec;
   size: number;
@@ -256,14 +273,19 @@ const LOBE = 0.42;
 function outline(phi: number, n = Infinity): number {
   if (n === Infinity) return FLAT + LOBE * Math.abs(Math.cos((N * phi) / 2));
   let r = 2 / Math.PI;
-  for (let k = 1; k <= n; k++) r += ((4 / Math.PI) * (-1) ** (k + 1) * Math.cos(k * N * phi)) / (4 * k * k - 1);
+  // (4.3 waves are four waves and 0.3 of the fifth)
+  for (let k = 1; k < n + 1; k++) r += (Math.min(1, n + 1 - k) * (4 / Math.PI) * (-1) ** (k + 1) * Math.cos(k * N * phi)) / (4 * k * k - 1);
   return FLAT + LOBE * r;
 }
-const drawOutline = (n?: number): Vec[] =>
-  Array.from({ length: 961 }, (_, i) => {
-    const phi = (i * 2 * Math.PI) / 960;
-    return scale(outline(phi, n), [Math.cos(phi), Math.sin(phi)]);
-  });
+/** Points on each of the N lobes, and the way to every point of the outline. */
+const PER_LOBE = 60;
+const ways = Array.from({ length: N * PER_LOBE + 1 }, (_, i): Vec => apply(rotation((i * 360) / (N * PER_LOBE)), E1));
+const drawOutline = (n?: number): Vec[] => {
+  // (the lobes are all the same, so one is enough to work out)
+  const lobe = Array.from({ length: PER_LOBE }, (_, i) => outline((i * 2 * Math.PI) / (N * PER_LOBE), n));
+  return ways.map((way, i) => scale(lobe[i % PER_LOBE]!, way));
+};
+const wanted = drawOutline();
 
 // -- pond --
 
@@ -274,15 +296,16 @@ const RINGS = [
   { size: 0.55, drops: 5 },
   { size: 0.82, drops: Infinity },
 ];
-/** The point of the ellipse x^T A x = size^2 at `deg`: undo the stretch along each principal axis, then turn by P. */
-function onEllipse(A: Mat, size: number, deg: number): Vec {
+/** The points of the ellipse x^T A x = size^2, by angle: undo the stretch along each principal axis, then turn by P. */
+function ellipse(A: Mat, size: number): (deg: number) => Vec {
   const { values, P } = eigenSymmetric(A);
-  return apply(mul(P, diag(size / Math.sqrt(values[0]), size / Math.sqrt(values[1]))), apply(rotation(deg), E1));
+  const M = mul(P, diag(size / Math.sqrt(values[0]), size / Math.sqrt(values[1])));
+  return (deg) => apply(M, apply(rotation(deg), E1));
 }
 const DROPS = RINGS.map((r) => r.drops);
 function dropAt(i: number, A: Mat): Vec {
   const { ring, nth, of } = inRings(i, DROPS);
-  return onEllipse(A, RINGS[ring]!.size, ((nth + 0.25) / of) * 360);
+  return ellipse(A, RINGS[ring]!.size)(((nth + 0.25) / of) * 360);
 }
 /** The pond's handle is where the outer ripple crosses this direction: only the xy term moves it. */
 const DIAGONAL = apply(rotation(45), E1);
@@ -367,6 +390,8 @@ export const views: View[] = [
   {
     id: 'matrix',
     bee: 0.85,
+    reach: 1.9,
+    over: true,
     idea: 'Determinants',
     title: 'Any matrix you like',
     knob: { label: 'how far it’s gone', min: 0, max: 1, step: 0.01, from: 0, start: 1 },
@@ -523,12 +548,13 @@ export const views: View[] = [
     art: ({ free: [tilt = 0, turn = 0] }) => {
       const R = turn3(turn, tilt);
       return {
-        // (from a little way down, or its top would show between the seeds)
-        lines: [{ pts: stem(R)[0]!.slice(3).map((p) => add(p, BLOOM_AT)), colour: GREEN, look: 'bold' }],
+        // (from a little way down, or its top would show between the seeds, but from the side it would hang loose)
+        lines: [{ pts: stem(R)[0]!.slice(Math.round(4 * Math.sin((tilt * Math.PI) / 180))).map((p) => add(p, BLOOM_AT)), colour: GREEN, look: 'bold' }],
         dots: seeds(R).map((p) => ({ at: add(p, BLOOM_AT), r: 0.013, colour: 'var(--crayon-brown)' })),
       };
     },
-    read: ({ x }, picked) => {
+    read: ({ x: at }, picked) => {
+      const x = Math.round(at);
       const now = beeAfter(x, picked);
       const top = now.indexOf(Math.max(...now));
       return {
@@ -554,7 +580,7 @@ export const views: View[] = [
       lines: petals.flatMap((_, i) =>
         petals.slice(i + 1).flatMap((_, d): Line[] => {
           const j = i + 1 + d;
-          const angle = angleBetween(toolVectors[i]!, toolVectors[j]!);
+          const angle = angles[i]![j]!;
           if (angle === null || angle >= x - 1e-9) return [];
           return [{ pts: [stars[i]!, stars[j]!], colour: i === picked || j === picked ? RED : BLUE, ...(i === picked || j === picked ? {} : { look: 'faint' as const }) }];
         }),
@@ -587,12 +613,13 @@ export const views: View[] = [
     place: (i) => ({ m: mul(rotation(i * TURN), diag(0.88)), t: HERE }),
     art: ({ x }) => ({
       lines: [
-        { pts: drawOutline(), colour: INK, look: 'dashed' },
+        { pts: wanted, colour: INK, look: 'dashed' },
         { pts: drawOutline(x), colour: RED, look: 'bold' },
       ],
       dots: heart,
     }),
-    read: ({ x }) => {
+    read: ({ x: at }) => {
+      const x = Math.round(at);
       let worst = 0;
       for (let k = 0; k <= 200; k++) worst = Math.max(worst, Math.abs(outline((k * 2 * Math.PI) / N / 200) - outline((k * 2 * Math.PI) / N / 200, x)));
       return { name: '', note: `${x === 0 ? 'No waves: just a circle' : `${x} ${x === 1 ? 'wave' : 'waves'}`}. The furthest it’s off is ${fix((worst / LOBE) * 100, 0)}% of a petal’s bump.` };
@@ -614,7 +641,10 @@ export const views: View[] = [
     art: ({ x }) => {
       const A = form(x);
       const { values, P } = eigenSymmetric(A);
-      const ring = (size: number): Vec[] => Array.from({ length: 97 }, (_, i) => onEllipse(A, size, i * 3.75));
+      const ring = (size: number): Vec[] => {
+        const at = ellipse(A, size);
+        return Array.from({ length: 97 }, (_, i) => at(i * 3.75));
+      };
       return {
         lines: [
           ...RINGS.map(({ size }): Line => ({ pts: ring(size), colour: BLUE })),

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { lazy, startTransition, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { Footer } from '../components/Footer.tsx';
 import { ThemeButton } from '../components/ThemeButton.tsx';
@@ -10,7 +10,7 @@ import { projects } from '../data/projects.ts';
 import { useInView } from '../hooks/useInView.ts';
 import { useMediaQuery } from '../hooks/useMediaQuery.ts';
 import { ProjectGrid } from '../projects/ProjectGrid.tsx';
-import { startWarmup } from '../projects/warmup.ts';
+import { holdWarmup, startWarmup } from '../projects/warmup.ts';
 import { useTheme } from '../theme.ts';
 import { Bee } from './Bee.tsx';
 import { beds, petals } from './beds.ts';
@@ -18,15 +18,16 @@ import { Cat } from './Cat.tsx';
 import { mixed, swapped } from './colour.ts';
 import { Drawing } from './Drawing.tsx';
 import { add, apply, diag, norm, scale, type Vec } from './linalg.ts';
-import { PETAL, PETAL_SEED, PETAL_SHAPE, PETAL_TOUCH_SHAPE, STAR } from './petal.ts';
+import { Moving } from './Moving.tsx';
+import { PETAL, PETAL_SEED, PETAL_SHAPE, PETAL_TOUCH_SHAPE, STAGE_HIGH, STAR } from './petal.ts';
 import { Plant, Seeds } from './Plant.tsx';
 import { find, isCat, secretIn } from './secrets.ts';
 import { Found, SecretMatrix } from './Secrets.tsx';
 import { Shower } from './Shower.tsx';
 import { css, move, point, shift } from './transform.ts';
-import { Turning } from './Turning.tsx';
-import { useNumbers } from './useNumbers.ts';
-import { beeAfter, beeOn, entry, fix, hopFrom, tries, views, type Knob, type Numbers, type Place, type View } from './views.ts';
+import { Stem } from './Stem.tsx';
+import { inHops, snap, useNumbers } from './useNumbers.ts';
+import { beeAfter, beeOn, clamp, entry, fix, hopFrom, tries, views, type Knob, type Numbers, type Place, type View } from './views.ts';
 import './garden.css';
 
 // (if it doesn't arrive, the garden goes on without it)
@@ -48,8 +49,6 @@ const TOUR_MS = 7500;
 const VISIT_MS = 4200;
 /** How far (px) a press moves before it's a drag and not a tap. */
 const DRAG = 5;
-/** The stage is this many petals high (garden.css). */
-const STAGE_HEIGHT = 2.5;
 /** The flower in 3D is seen from between the side and the top. */
 const TILT = { min: 4, max: 86 };
 /** How long the numbers have to stay on a secret, in ms: sliding past it doesn't count. */
@@ -66,10 +65,15 @@ const toWords = () => /^#(about-|clues)/.test(location.hash);
 /** The idea a link asks for: /garden#eigen */
 const linked = () => views.find((v) => location.hash === `#${v.id}`);
 
+/** They came here for something further down, or have been here before: the whole page has to be there at once. */
+const wantsAll = () => !!location.hash || (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type !== 'navigate';
+
 type Rows = readonly (readonly number[])[];
 const cell = (n: number) => fix(n).replace('-', '−');
 const reading = ({ step, unit = '' }: Knob, x: number) => fix(x, step < 0.1 ? 2 : step < 1 ? 1 : 0) + unit;
-/** While the flower turns, its numbers are written this many frames apart: they can't be read any faster. */
+/** Dragging this far, in petals, takes a slider without handles from one end to the other. */
+const WHOLE = 1.8;
+/** While the flower moves, its numbers are written this many frames apart: they can't be read any faster. */
 const READ_EVERY = 4;
 
 function Matrix({ name, rows, onEdit }: { name: string; rows: Rows; onEdit?: (entries: number[]) => void }) {
@@ -116,35 +120,29 @@ function Cell({ label, value, onChange }: { label: string; value: number; onChan
   );
 }
 
-/** What's written beside each petal: on the far side of its tip, so it never covers the petal. */
+const gripAt = (at: Vec) => `${move(at)} translate(-50%, -50%)`;
+/** Where a name goes: under its bed, or just past the tip of its petal, on the far side so it never covers it. */
+function nameAt(view: View, places: Place[], i: number): string {
+  if (view.labels === 'beds') return gripAt(add(places[petals.findIndex((p) => p.bed === beds[i])]!.t, [0, -0.33]));
+  const { m, t, name } = places[i]!;
+  const tip = name ?? apply(m, [1, 0]);
+  const out: Vec = view.shape === 'star' ? [0, -1] : scale(1 / (norm(tip) || 1), tip);
+  // names near the top and bottom of a flower sit side by side, so every other one steps back
+  const gap = 0.05 + (view.labels === 'projects' && i % 2 ? 0.1 * out[1] ** 6 : 0);
+  const at = view.shape === 'star' ? add(t, [0, -0.17]) : add(t, scale(Math.max(norm(tip), view.clear ?? 0) + gap, out));
+  return `${move(at)} translate(${(out[0] * 50 - 50).toFixed(1)}%, ${(-out[1] * 50 - 50).toFixed(1)}%)`;
+}
+
+/** The names beside the petals. */
 function Labels({ view, places, picked, hovered }: { view: View; places: Place[]; picked: number; hovered: number | null }) {
-  if (view.labels === 'beds') {
-    return beds.map((bed) => {
-      const first = petals.findIndex((p) => p.bed === bed);
-      const at = add(places[first]!.t, [0, -0.33]);
-      return (
-        <span key={bed.id} className={`garden__label is-bed ${petals[picked]!.bed === bed ? 'is-picked' : ''}`} style={{ transform: `${move(at)} translate(-50%, -50%)` }}>
-          {bed.name}
-        </span>
-      );
-    });
-  }
-  return petals.map(({ project }, i) => {
+  const inBeds = view.labels === 'beds';
+  const names = inBeds ? beds.map((bed) => ({ name: bed.name, on: petals[picked]!.bed === bed })) : petals.map(({ project }, i) => ({ name: project.name, on: i === picked }));
+  return names.map(({ name, on }, i) => {
     // (the bee is on the picked one, right where its name would be)
     if (view.labels === 'hovered' && i !== hovered) return null;
-    const { m, t, name } = places[i]!;
-    const tip = name ?? apply(m, [1, 0]);
-    const out: Vec = view.shape === 'star' ? [0, -1] : scale(1 / (norm(tip) || 1), tip);
-    // names near the top and bottom of a flower sit side by side, so every other one steps back
-    const gap = 0.05 + (view.labels === 'projects' && i % 2 ? 0.1 * out[1] ** 6 : 0);
-    const at = view.shape === 'star' ? add(t, [0, -0.17]) : add(t, scale(Math.max(norm(tip), view.clear ?? 0) + gap, out));
     return (
-      <span
-        key={project.id}
-        className={`garden__label ${i === picked ? 'is-picked' : ''}`}
-        style={{ transform: `${move(at)} translate(${(out[0] * 50 - 50).toFixed(1)}%, ${(-out[1] * 50 - 50).toFixed(1)}%)` }}
-      >
-        {project.name}
+      <span key={name} data-i={i} className={['garden__label', inBeds && 'is-bed', on && 'is-picked'].filter(Boolean).join(' ')} style={{ transform: nameAt(view, places, i) }}>
+        {name}
       </span>
     );
   });
@@ -164,6 +162,27 @@ function Square({ free: [a = 1, b = 0, c = 0, d = 1] }: { free: readonly number[
   );
 }
 
+/** A finger on the flower. */
+interface Drag {
+  id: number;
+  /** Where the stage is: measured once, not at every move. */
+  box: DOMRect;
+  /** Where it is now, in petals, and where it came down, in pixels. */
+  at: Vec;
+  px: Vec;
+  time: number;
+  /** How fast it's turning the flower, in degrees a second. */
+  speed: number;
+  moved: boolean;
+  /** The flower was going round by itself. */
+  wasTurning: boolean;
+  /** Once it moves: from where, which handle it's pulling, how far that is from the finger, and the slider's number then. */
+  from: Vec;
+  grip: number;
+  off: Vec;
+  x: number;
+}
+
 /**
  * /garden: every project, as a petal, and a bee that visits them. The petals are re-planted with one idea from linear
  * algebra at a time (views.ts), and the matrices shown are the very ones that place them. There's as little to read
@@ -175,7 +194,7 @@ export function Garden() {
   const small = useMediaQuery('(max-width: 900px)');
   const reducedMotion = usePrefersReducedMotion();
   const [view, setView] = useState(() => linked() ?? views.find((v) => v.id === 'lily')!);
-  const { now, live, moving, playing, stop, play, set, look, open: openAt, flick, watch } = useNumbers({ x: view.knob.start, free: view.free ?? [] });
+  const { now, latest, live, moving, playing, stop, settle, ahead, hold, release, play, set, look, open: openAt, flick, watch } = useNumbers({ x: view.knob.start, free: view.free ?? [] });
   const [picked, setPicked] = useState(() => petals.findIndex((p) => p.project.id === 'humsaya'));
   const [hovered, setHovered] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
@@ -192,14 +211,21 @@ export function Garden() {
   const hero = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const inView = useInView(stage, { once: false, rootMargin: '0px' });
+  /** The flower goes first: its buttons' pictures and the boxes below come once it's coloured in, or when they scroll there. */
+  const boxes = useRef<HTMLDivElement>(null);
+  const reached = useInView(boxes);
+  const [rest, setRest] = useState(wantsAll);
+  useEffect(() => {
+    if (drawn || reached) startTransition(() => setRest(true));
+  }, [drawn, reached]);
   const words = useRef<HTMLDivElement>(null);
   /** The paper is long: it's only put on the page when somebody comes near it, or follows a link into it. */
   const nearWords = useInView(words, { rootMargin: '900px', background: true });
   const [wanted, setWanted] = useState(() => toWords());
-  const drag = useRef<{ id: number; at: Vec; px: Vec; grip: number; time: number; speed: number; moved: boolean; turning: boolean } | null>(null);
+  const drag = useRef<Drag | null>(null);
   /** A drag that ends on a petal isn't a tap on it. */
   const dragged = useRef(false);
-  /** When a tap on the turning flower was last dealt with (onPointerEnd). */
+  /** When a tap on the moving flower was last dealt with (onPointerEnd). */
   const tapped = useRef(-Infinity);
 
   useEffect(() => {
@@ -210,12 +236,23 @@ export function Garden() {
     return () => clearTimeout(t);
   }, []);
   // it starts to turn once its petals are coloured in, so a slow phone isn't doing both at once
-  const whenDrawn = useCallback(() => setDrawn(true), []);
+  const stillToDraw = useRef(petals.length);
+  const whenDrawn = useCallback(() => {
+    if (--stillToDraw.current === 0) setDrawn(true);
+  }, []);
   useEffect(() => {
     if (open && drawn && view.knob.round && now.x === view.knob.start && !playing && !reducedMotion) play(view.knob, 1);
   }, [open, drawn]);
 
+  /** Puts the petals on the page where the moving ones are seen, so that's where they glide away from. */
+  const land = () => {
+    if (!ahead()) return;
+    flushSync(stop);
+    stage.current!.getBoundingClientRect(); // (or the browser would see only where they end up)
+  };
+
   const show = (next: View, tour = false) => {
+    land();
     setOpen(true);
     setTouring(tour);
     setView(next);
@@ -265,30 +302,42 @@ export function Garden() {
   const { knob } = view;
   const places = petals.map((_, i): Place => (open ? view.place(i, now, picked) : { m: diag(1), t: [0, 0] }));
   const solid = places[0]!.depth !== undefined;
-  /** It's in 3D and moving, so it's on one canvas now (Turning.tsx) and this page isn't rendered for every step. */
-  const turning = solid && moving && drawn;
+  /** It's drawn on one canvas (Moving.tsx), and this page isn't rendered for every step. These few things keep up. */
+  const drawing = moving && drawn;
   useEffect(() => {
-    if (!turning) return;
-    const reads = hero.current!.querySelector('output')!.firstChild!;
-    const slider = hero.current!.querySelector<HTMLInputElement>('.garden__knob input')!;
-    const cells = hero.current!.querySelectorAll('.garden__cells span');
+    if (!drawing) return;
+    const find = <T extends HTMLElement>(what: string) => Array.from(hero.current!.querySelectorAll<T>(what));
+    const [reads] = find('output');
+    const [slider] = find<HTMLInputElement>('.garden__knob input');
+    const cells = find('.garden__cells > *');
+    const grips = find('.garden__grip');
+    const labels = find('.garden__label').filter((el) => el.offsetParent);
     const write = (n: Numbers) => {
-      reads.nodeValue = reading(knob, n.x);
-      slider.value = String(n.x);
-      view.read(n, 0).matrix?.flat().forEach((entry, i) => (cells[i]!.firstChild!.nodeValue = cell(entry)));
+      reads!.firstChild!.nodeValue = reading(knob, n.x);
+      slider!.value = String(n.x);
+      if (cells.length) view.read(n, picked).matrix?.flat().forEach((entry, i) => {
+        const el = cells[i]!;
+        if (el instanceof HTMLInputElement) el.value = String(entry);
+        else el.firstChild!.nodeValue = cell(entry);
+      });
+    };
+    const place = (n: Numbers) => {
+      view.grips?.(n).forEach((at, i) => (grips[i]!.style.transform = gripAt(at)));
+      if (!labels.length) return;
+      const places = petals.map((_, i) => view.place(i, n, picked));
+      labels.forEach((el) => (el.style.transform = nameAt(view, places, Number(el.dataset.i))));
     };
     let steps = 0;
-    let last = now;
     const leave = watch((n) => {
-      last = n;
+      place(n);
       if (steps++ % READ_EVERY === 0) write(n);
     });
     return () => {
       leave();
       // (what React believes is there has to be there. Another idea has already written its own.)
-      if (stage.current?.dataset.view === view.id) write(last);
+      if (stage.current?.dataset.view === view.id) write(latest());
     };
-  }, [turning]);
+  }, [drawing, view, picked]);
   const hopping = view.id === 'markov';
 
   // nobody's watching once they've scrolled down to the boxes. A flower that was turning goes on when they're back.
@@ -303,6 +352,12 @@ export function Garden() {
     }
   }, [inView]);
 
+  // a phone can't build the scenes in the boxes below and keep the flower moving at the same time
+  useEffect(() => {
+    holdWarmup(inView && (!drawn || playing || moving));
+    return () => holdWarmup(false);
+  }, [drawn, inView, playing, moving]);
+
   /** The next project, by the bee's own odds (views.ts). */
   const visitNext = () => setPicked((i) => hopFrom(i, Math.random()));
   useEffect(() => {
@@ -315,11 +370,11 @@ export function Garden() {
 
   const still = !playing && !touring;
   useEffect(() => {
-    const id = secretIn(view.id, now, still);
+    const id = !moving && secretIn(view.id, now, still);
     if (!id) return;
     const t = setTimeout(() => find(id), SETTLE);
     return () => clearTimeout(t);
-  }, [view, now, still]);
+  }, [view, now, still, moving]);
 
   const theme = useTheme();
   const themes = useRef([theme]);
@@ -340,35 +395,57 @@ export function Garden() {
 
   // ---------- by hand ----------
 
-  /** The point under the pointer, in petals from the middle. */
-  const under = (e: PointerEvent): Vec => {
-    const { left, top, width, height } = stage.current!.getBoundingClientRect();
-    const petal = height / STAGE_HEIGHT;
+  /** The point under the pointer, in petals from the middle. `box`: where the stage is. */
+  const under = (e: PointerEvent, { left, top, width, height }: DOMRect): Vec => {
+    const petal = height / STAGE_HIGH;
     return [(e.clientX - left - width / 2) / petal, (top + height / 2 - e.clientY) / petal];
   };
+  /** The slider, by hand: anywhere, and then to the nearest number it really has. */
+  const slide = (x: number) => {
+    if (x !== latest().x) set(knob, () => ({ x }), true);
+  };
+  const letGo = () => {
+    release();
+    const x = snap(knob, latest().x);
+    if (x === latest().x) return;
+    if (inHops(knob)) land();
+    set(knob, () => ({ x }));
+  };
   const onPointerDown = (e: PointerEvent) => {
-    const grip = Number((e.target as Element).closest<HTMLElement>('[data-grip]')?.dataset.grip ?? -1);
-    if (e.button !== 0 || (grip < 0 && !view.spin)) return;
-    // the petals are buttons again, right where they were seen
-    if (turning) flushSync(stop);
-    drag.current = { id: e.pointerId, at: under(e), px: [e.clientX, e.clientY], grip, time: e.timeStamp, speed: 0, moved: false, turning: turning && playing };
+    if (e.button !== 0 || drag.current) return;
+    const box = stage.current!.getBoundingClientRect();
+    const at = under(e, box);
+    drag.current = { id: e.pointerId, box, at, px: [e.clientX, e.clientY], time: e.timeStamp, speed: 0, moved: false, wasTurning: playing && !!knob.round, from: at, grip: 0, off: [0, 0], x: 0 };
+    hold(!!knob.round);
   };
   const onPointerMove = (e: PointerEvent) => {
     const d = drag.current;
     if (d?.id !== e.pointerId) return;
+    if (!e.buttons) return onPointerEnd(e); // (a mouse let go outside)
+    const from = d.at;
+    const to = under(e, d.box);
     if (!d.moved) {
       if (Math.hypot(e.clientX - d.px[0], e.clientY - d.px[1]) < DRAG) return;
       d.moved = true;
       setTouring(false);
       stage.current!.setPointerCapture(e.pointerId);
+      // the nearest handle comes along, from where it is: it doesn't jump to the finger, or hide under it
+      const grips = view.grips?.(latest()) ?? [];
+      const far = grips.map((grip) => norm(add(grip, scale(-1, from))));
+      d.grip = Math.max(0, far.indexOf(Math.min(...far)));
+      d.off = add(grips[d.grip] ?? from, scale(-1, from));
+      d.x = latest().x;
     }
-    const from = d.at;
-    const to = under(e);
     d.at = to;
-    if (d.grip >= 0) return set(knob, (n) => view.pull!(to, d.grip, n));
-    const [turned = 0, ...rest] = view.spin!(from, to);
+    if (view.pull) return set(knob, (n) => view.pull!(add(to, d.off), d.grip, n));
+    if (!view.spin) {
+      // nothing here to take hold of, so it's the slider: up or to the right is more
+      const { min, max } = knob;
+      return slide(clamp(d.x + ((to[0] - d.from[0] + to[1] - d.from[1]) / WHOLE) * (max - min), min, max));
+    }
+    const [turned = 0, ...rest] = view.spin(from, to);
     const tip = (free: readonly number[]) =>
-      free.map((n, k) => (k === 0 ? Math.min(TILT.max, Math.max(TILT.min, n + rest[k]!)) : n + rest[k]!));
+      free.map((n, k) => (k === 0 ? clamp(n + rest[k]!, TILT.min, TILT.max) : n + rest[k]!));
     if (!knob.round) return look(tip);
     const seconds = Math.max(1, e.timeStamp - d.time) / 1000;
     d.time = e.timeStamp;
@@ -379,16 +456,21 @@ export function Garden() {
     const d = drag.current;
     if (d?.id !== e.pointerId) return;
     drag.current = null;
+    release();
     if (!d.moved) {
-      if (!d.turning) return;
-      // the press began on the canvas, so the browser doesn't know which petal the tap is on
-      if (e.type === 'pointerup') document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('.garden__petal, .garden__tap')?.click();
-      tapped.current = performance.now();
-      return play(knob);
+      // a tap on the canvas: with the petals back where they were seen, the browser can say which one it's on
+      if (ahead()) {
+        flushSync(settle);
+        if (e.type === 'pointerup') document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('.garden__petal, .garden__tap, .garden__origin')?.click();
+        tapped.current = performance.now();
+      }
+      if (d.wasTurning) play(knob);
+      return;
     }
     dragged.current = true;
     setTimeout(() => (dragged.current = false));
-    if (d.grip < 0 && !reducedMotion && e.timeStamp - d.time < 80 && Math.abs(d.speed) > 30) flick(knob, d.speed);
+    if (!view.spin && !view.pull) letGo();
+    if (view.spin && !reducedMotion && e.timeStamp - d.time < 80 && Math.abs(d.speed) > 30) flick(knob, d.speed);
   };
 
   // ---------- what's shown ----------
@@ -450,8 +532,7 @@ export function Garden() {
               {views.map((v) => (
                 <li key={v.id}>
                   <button type="button" aria-pressed={v === view} aria-label={v.idea} title={v.idea} onClick={() => show(v)}>
-                    {/* (after the flower has come up: that goes first) */}
-                    {open && <Plant id={v.id} />}
+                    {rest && <Plant id={v.id} />}
                   </button>
                 </li>
               ))}
@@ -463,7 +544,7 @@ export function Garden() {
               ref={stage}
               data-view={view.id}
               style={{ '--petal-shape': PETAL_SHAPE, '--petal-touch': PETAL_TOUCH_SHAPE } as CSSProperties}
-              className={['garden__stage', live && 'is-live', open && 'is-open', view.shape === 'star' && 'is-stars', view.spin && 'is-loose', solid && 'is-solid', turning && 'is-moving'].filter(Boolean).join(' ')}
+              className={['garden__stage', live && 'is-live', open && 'is-open', view.shape === 'star' && 'is-stars', view.over && 'is-over', solid && 'is-solid', drawing && 'is-moving'].filter(Boolean).join(' ')}
               onPointerDown={onPointerDown}
               onPointerMove={onPointerMove}
               onPointerUp={onPointerEnd}
@@ -502,12 +583,12 @@ export function Garden() {
                       } as CSSProperties
                     }
                   >
-                    <CrayonDrawing className="garden__leaf" plan={PETAL} seed={PETAL_SEED} label="" decorative color={mixed(swapped(p.bed.mix, swaps))} onDone={i ? undefined : whenDrawn} />
+                    <CrayonDrawing className="garden__leaf" plan={PETAL} seed={PETAL_SEED} label="" decorative color={mixed(swapped(p.bed.mix, swaps))} onDone={whenDrawn} />
                     {view.shape === 'star' && <CrayonDrawing className="garden__star" plan={STAR} seed={PETAL_SEED} label="" decorative delay={i * 60} color={mixed(swapped(p.bed.mix, swaps))} />}
                   </button>
                 );
               })}
-              {solid && <Turning on={turning} view={view} picked={picked} look={`${theme} ${swaps}`} now={now} watch={watch} />}
+              <Moving on={drawing} ready={drawn} view={view} picked={picked} look={`${theme} ${swaps}`} now={now} watch={watch} />
               <div className="garden__labels" aria-hidden="true">
                 <Labels view={view} places={places} picked={picked} hovered={hovered} />
               </div>
@@ -516,11 +597,12 @@ export function Garden() {
               {open && (
                 <Bee
                   view={view.id}
+                  on={`${view.id} ${picked}`}
                   perch={beeOn(view, now, picked, places[picked]!)}
                   perchAt={(n) => beeOn(view, n, picked, view.place(picked, n, picked))}
                   watch={watch}
-                  turning={turning}
-                  carried={live && !hopping}
+                  moving={drawing}
+                  carried={live}
                   hopping={hopping}
                   first={hopping && now.x === 0}
                   onTap={() => {
@@ -534,7 +616,7 @@ export function Garden() {
               )}
               {open &&
                 view.grips?.(now).map((at, i) => (
-                  <span key={`${view.id}${i}`} className="garden__grip" data-grip={i} style={{ transform: `${move(at)} translate(-50%, -50%)` }} />
+                  <span key={`${view.id}${i}`} className="garden__grip" style={{ transform: gripAt(at) }} />
                 ))}
             </div>
           </div>
@@ -577,18 +659,19 @@ export function Garden() {
             <output htmlFor="garden-knob">
               {reading(knob, now.x)}
             </output>
-            <input
-              id="garden-knob"
-              type="range"
-              aria-label={knob.label}
-              aria-orientation="vertical"
-              title={knob.label}
-              min={knob.min}
-              max={knob.max}
-              step={knob.step}
-              value={now.x}
-              onChange={(e) => {
-                const x = Number(e.target.value);
+            <Stem
+              knob={knob}
+              x={now.x}
+              live={live}
+              moving={drawing}
+              watch={watch}
+              onGrab={() => {
+                setTouring(false);
+                hold(true);
+              }}
+              onSlide={slide}
+              onLetGo={letGo}
+              onStep={(x) => {
                 setTouring(false);
                 set(knob, () => ({ x }));
               }}
@@ -614,6 +697,8 @@ export function Garden() {
             className="garden__picked"
             href={`#box-${project.id}`}
             style={{ '--petal-colour': mixed(swapped(bed.mix, swaps)) } as CSSProperties}
+            // (the box has to be there before the browser goes to it)
+            onClick={() => flushSync(() => setRest(true))}
             // (or it could change under the mouse)
             onPointerEnter={() => setGuided(false)}
             onFocus={() => setGuided(false)}
@@ -636,7 +721,9 @@ export function Garden() {
             </button>
           </p>
         </div>
-        <ProjectGrid projects={byVisits ? favourites : projects} />
+        <div ref={boxes} className={rest ? undefined : 'garden__later'}>
+          {rest && <ProjectGrid projects={byVisits ? favourites : projects} />}
+        </div>
 
         <h2 className="garden__title garden__title--small">
           <span className="sr-only">The secret matrix</span>

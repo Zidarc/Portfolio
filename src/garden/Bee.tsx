@@ -5,12 +5,10 @@ import { useTheme } from '../theme.ts';
 import { arc, FAR, FLIGHT, flying, FOLD, landed, LOOP, looping, parts, type Ink, type Part, type Pose } from './bee.ts';
 import { flat } from './lily.ts';
 import { add, apply3, unturn, type Vec, type Vec3 } from './linalg.ts';
-import { PETAL } from './petal.ts';
+import { PETAL, STAGE_HIGH } from './petal.ts';
 import { move } from './transform.ts';
 import type { Numbers, Perch } from './views.ts';
 
-/** The drawing is 2.5 petals high, like the lines behind the petals, and as wide as the screen (garden.css). */
-const HIGH = 2.5;
 /** Sharper than this doesn't show on something that moves, and costs more to fill. */
 const MAX_DPR = 2;
 /** The dotted line behind her shows this many flights, the oldest faintest. */
@@ -45,7 +43,7 @@ function coloursOf(el: Element): Colours {
 /** Draws her, and rubs in under her: her paper (so nothing shows through), her trail and her shadow. */
 function draw(ctx: CanvasRenderingContext2D, pose: Pose, trail: [Vec3, Vec3][], done: number, { R, at, ground }: Perch, ink: Colours, grain: CanvasPattern) {
   const { width, height } = ctx.canvas;
-  const petal = height / HIGH;
+  const petal = height / STAGE_HIGH;
   const { size } = pose;
   const x = (p: Vec) => width / 2 + (at[0] + p[0]) * petal;
   const y = (p: Vec) => height / 2 - (at[1] + p[1]) * petal;
@@ -143,19 +141,21 @@ function draw(ctx: CanvasRenderingContext2D, pose: Pose, trail: [Vec3, Vec3][], 
 }
 
 /**
- * The bee over the garden. She flies to where `perch` says whenever that changes, or if the petal under her is being
- * moved (`carried`), she goes along with it. Everything she does is drawn on this one canvas, so nothing else on the
+ * The bee over the garden. She flies to where `perch` says whenever that changes, or if it's just the petal under her
+ * that's being moved (`carried`, and `on` is still the same), she goes along with it. Everything she does is drawn on this one canvas, so nothing else on the
  * page is touched while she's in the air, and nothing runs once she's sitting. Tapped while she's flying, she loops
  * the loop.
  */
-export function Bee({ view, perch, perchAt, watch, turning, carried, hopping, first, onTap, onLoop }: {
+export function Bee({ view, on, perch, perchAt, watch, moving, carried, hopping, first, onTap, onLoop }: {
   view: string;
+  /** What she's on: a new one is something to fly to. */
+  on: string;
   perch: Perch;
   /** Where she is for other numbers, for while the flower under her moves (useNumbers.ts). */
   perchAt: (n: Numbers) => Perch;
   watch: (see: (n: Numbers) => void) => () => void;
-  /** The flower is moving on its own canvas (Turning.tsx), and she has to keep up without React. */
-  turning: boolean;
+  /** The flower is moving on its own canvas (Moving.tsx), and she has to keep up without React. */
+  moving: boolean;
   carried: boolean;
   /** Following her dice from petal to petal: her last few flights stay dotted in, and `first` starts them again. */
   hopping: boolean;
@@ -224,27 +224,50 @@ export function Bee({ view, perch, perchAt, watch, turning, carried, hopping, fi
     trail.current = [];
   });
 
+  /** Puts her where she belongs without a flight of her own: her petal is being moved, or the slider flies her. */
+  const carry = useRef(() => {});
+  carry.current = () => {
+    const { to, midway, size } = held.current;
+    if (midway) {
+      cancelAnimationFrame(frame.current);
+      air.current = null;
+      pose.current = flying(midway.from, to, midway.t * FLIGHT, size);
+      trail.current = [[midway.from.at, to]];
+      done.current = progress(midway.from.at, to, pose.current.at);
+    } else if (air.current === null) {
+      pose.current = landed(to, pose.current.heading, size);
+    } else return; // she's on her way, to wherever it is by then
+    paint.current();
+  };
+
   // the flower was turned: she turns with it (in the air she's drawn every frame anyway)
   useLayoutEffect(() => paint.current(), [R, at]);
   const turned = useRef(perchAt);
   turned.current = perchAt;
   useEffect(() => {
-    if (!turning) return;
+    if (!moving) return;
     return watch((n) => {
-      held.current = turned.current(n);
-      seen.current = { ...seen.current, R: held.current.R, at: held.current.at };
-      if (air.current === null) paint.current();
+      const was = held.current;
+      const { to, R, at, size, midway } = (held.current = turned.current(n));
+      // (in some views nothing under her moves)
+      if (!midway && R === was.R && size === was.size && `${at}` === `${was.at}` && `${to}` === `${was.to}`) return;
+      seen.current = { ...seen.current, R, at };
+      goal.current = { to, size };
+      carry.current();
     });
-  }, [turning, watch]);
+  }, [moving, watch]);
 
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
 
   const [x, y, z] = to;
+  const was = useRef(on);
   useLayoutEffect(() => {
     goal.current = { to: [x, y, z], size };
     const from = pose.current;
-    if (carried && air.current !== null) return;
-    if (carried || reducedMotion) {
+    const taken = hopping ? !!held.current.midway : carried && was.current === on;
+    was.current = on;
+    if (taken) return carry.current();
+    if (reducedMotion) {
       pose.current = landed([x, y, z], from.heading, size);
       paint.current();
       return;
@@ -268,7 +291,7 @@ export function Bee({ view, perch, perchAt, watch, turning, carried, hopping, fi
     loop.current = null;
     cancelAnimationFrame(frame.current);
     frame.current = requestAnimationFrame(fly);
-  }, [view, x, y, z, size, first, reducedMotion]);
+  }, [on, x, y, z, size, first, !perch.midway, reducedMotion]);
 
   const tap = () => {
     if (air.current === null) return onTap();

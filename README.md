@@ -29,7 +29,7 @@ About, Roles, Hackathon wins, Skills, Projects and Contact, each written in cray
 ### The project garden (`/garden`)
 Every project is a petal, and linear algebra does the planting. The first screen is the flower and its bee: the flower
 turns in 3D, and the bee visits the projects. Pick an idea by its picture and the same 16 petals rearrange. Each idea
-plays by itself, has a slider (a ladybird on a stem), and most can be grabbed: spin the flower, pull an arrow, stretch a
+plays by itself, has a slider (a ladybird on a stem), and moves under a finger: spin the flower, pull an arrow, stretch a
 ripple. A tour goes through all of them. The matrices shown are the ones that place the petals on the page.
 
 **The words** are all at the end of the page: a small paper that goes through everything above it, from the crayon's wax to
@@ -83,7 +83,8 @@ Posts are Markdown files in `content/blog/`, turned into pages at build time. Th
   - A drawing is worked out when it comes near the screen, not before.
   - Switching day and night recolours what you can see at once, and the rest in idle moments.
   - Project scenes far off screen aren't rendered.
-  - The garden's 3D flower is 16 buttons at rest, and one canvas with the same matrices while it moves.
+  - The garden's flower is 16 buttons at rest, and one canvas with the same matrices while it moves. React sits that out.
+  - The garden's slider follows the finger directly, and the flower comes up before the rest of the page is built.
   - Changes are measured on the production build with the CPU slowed down.
 
 Add `?lab` to the URL for the crayon test bench.

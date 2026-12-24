@@ -44,6 +44,18 @@ function requestWax(job: WaxJob): Promise<Wax> {
   });
 }
 
+/** The last wax of each plan. The garden's sixteen petals are one drawing, so they can share it. */
+const latest = new WeakMap<CrayonPlan, { key: string; wax: Promise<Wax> }>();
+function waxFor(plan: CrayonPlan, scale: number, dpr: number, seed: number): Promise<Wax> {
+  const key = `${scale} ${dpr} ${seed}`;
+  const had = latest.get(plan);
+  if (had?.key === key) return had.wax;
+  const { strokes, messiness, x, y, width, height } = plan;
+  const wax = requestWax({ strokes, messiness, x, y, width, height, scale, dpr, seed });
+  latest.set(plan, { key, wax });
+  return wax;
+}
+
 /** Crayon doesn't look any finer past this many device px per CSS px, and there'd be over twice as many to fill. */
 const MAX_DPR = 2;
 /** Zooming, or moving to a sharper screen, changes a drawing's device px but not its CSS px (Safari can't tell us). */
@@ -70,9 +82,7 @@ export function useWax(ref: RefObject<HTMLCanvasElement | null>, plan: CrayonPla
     let timer = 0;
     const ask = () => {
       asked.current = true;
-      const { strokes, messiness, x, y, width, height } = plan;
-      const job = { strokes, messiness, x, y, width, height, scale, dpr, seed };
-      void requestWax(job).then((wax) => live && setShown({ plan, wax }));
+      void waxFor(plan, scale, dpr, seed).then((wax) => live && setShown({ plan, wax }));
     };
     const ro = new ResizeObserver(([entry]) => {
       const { width = 0, height = 0 } = entry?.contentRect ?? {};

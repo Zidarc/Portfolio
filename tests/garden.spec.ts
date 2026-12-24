@@ -77,6 +77,21 @@ test.describe('the maths the garden claims', () => {
     }
   });
 
+  test('between two hops her odds are a mix, and the slider flies her from one petal to the next', () => {
+    for (const x of [0.5, 3.25, 11.9]) {
+      const k = Math.floor(x);
+      const p = beeAfter(x, 2);
+      expect(p.reduce((a, b) => a + b, 0)).toBeCloseTo(1);
+      p.forEach((n, i) => expect(n).toBeCloseTo((k + 1 - x) * beeAfter(k, 2)[i]! + (x - k) * beeAfter(k + 1, 2)[i]!));
+      const { to, midway } = beeNow(at(x, [46, 0]), 2);
+      expect(midway!.t).toBeCloseTo(x - k);
+      // almost there, she's nearly where she lands
+      const after = beeNow(at(k + 1, [46, 0]), 2);
+      expect(after.midway).toBeUndefined();
+      if (x === 11.9) to.forEach((n, i) => expect(Math.abs(n - after.to[i]!)).toBeLessThan(0.02));
+    }
+  });
+
   test('she visits other projects with the odds of her matrix', () => {
     const n = 4000;
     const visits = petals.map(() => 0);
@@ -263,14 +278,15 @@ test('the flower turns by itself, and a tap on it picks a petal without stopping
   await page.goto('/garden');
   const stage = page.locator('.garden__stage');
   await expect(stage).toHaveClass(/is-moving/, { timeout: 15_000 });
-  await expect(page.locator('.garden__turning')).toBeVisible();
+  await expect(page.locator('.garden__moving')).toBeVisible();
   const box = (await stage.boundingBox())!;
   const petal = box.height / 2.5;
-  // whichever petal is under the finger once the press has made them buttons again
+  // whichever petal gets the click once letting go has made them buttons again
   await page.evaluate(() =>
-    addEventListener('pointerdown', (e) => {
-      document.body.dataset.pressed = document.elementFromPoint(e.clientX, e.clientY)?.closest('.garden__petal')?.getAttribute('aria-label') ?? '';
-    }),
+    addEventListener('click', (e) => {
+      const petal = (e.target as Element).closest('.garden__petal');
+      if (petal) document.body.dataset.pressed ??= petal.getAttribute('aria-label')!;
+    }, true),
   );
   let pressed = '';
   for (let k = 0; k < 6 && !pressed; k++) {
@@ -284,6 +300,115 @@ test('the flower turns by itself, and a tap on it picks a petal without stopping
   await page.getByRole('button', { name: 'Pause' }).click();
   await expect(stage).not.toHaveClass(/is-moving/);
   await expect(page.locator('.garden__petal').first()).toBeVisible();
+});
+
+/** A real finger, which the browser may take for scrolling (a mouse never is). */
+async function swipe(page: Page, from: readonly [number, number], to: readonly [number, number], whileDown?: () => Promise<void>) {
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: string, x: number, y: number) => cdp.send('Input.dispatchTouchEvent', { type: type as 'touchStart', touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  await touch('touchStart', ...from);
+  for (let i = 1; i <= 20; i++) {
+    await touch('touchMove', from[0] + ((to[0] - from[0]) * i) / 20, from[1] + ((to[1] - from[1]) * i) / 20);
+    await page.waitForTimeout(12);
+  }
+  await whileDown?.();
+  await touch('touchEnd', ...to);
+}
+
+test('a finger on the flower moves the flower, and next to it the page', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'fingers only');
+  test.slow(); // (all eleven ideas)
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/garden');
+  await expect(page.locator('.garden__stage')).toHaveClass(/is-open/);
+  const scrolled = () => page.evaluate(() => scrollY);
+  for (const v of views) {
+    await idea(page, v.id);
+    await page.waitForTimeout(400); // (the matrix above it can change how much room it has)
+    const box = (await page.locator('.garden__stage').boundingBox())!;
+    const [x, y, petal] = [box.x + box.width / 2, box.y + box.height / 2, box.height / 2.5];
+    await swipe(page, [x - petal * 0.3, y + petal * 0.5], [x + petal * 0.3, y - petal * 0.4], async () => {
+      await expect(page.locator('.garden__stage'), v.id).toHaveClass(/is-moving/);
+    });
+    expect(await scrolled(), v.id).toBe(0);
+    await expect(page.locator('.garden__stage')).not.toHaveClass(/is-moving/);
+  }
+  const title = (await page.locator('.garden__title').first().boundingBox())!;
+  await swipe(page, [title.x + 60, title.y + title.height], [title.x + 60, 5]);
+  await expect.poll(scrolled).toBeGreaterThan(10);
+  // held sideways the flower is as high as the screen, but not as wide
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  await page.waitForTimeout(400);
+  await swipe(page, [120, 300], [120, 60]);
+  await expect.poll(scrolled).toBeGreaterThan(10);
+});
+
+test('a mouse let go outside the flower has let go', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'mouse only');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/garden');
+  await idea(page, 'eigen');
+  const box = (await page.locator('.garden__stage').boundingBox())!;
+  const [x, value] = [box.x + box.width / 2, await page.getByRole('slider').inputValue()];
+  await page.mouse.move(x, box.y + 4);
+  await page.mouse.down();
+  await page.mouse.move(x, box.y - 30);
+  await page.mouse.up();
+  await page.mouse.move(x, box.y + 200, { steps: 8 });
+  await expect(page.getByRole('slider')).toHaveValue(value);
+  await expect(page.locator('.garden__stage')).not.toHaveClass(/is-moving/);
+});
+
+test('the link to the picked project works before its box is there', async ({ page }) => {
+  await page.goto('/garden', { waitUntil: 'commit' });
+  await page.waitForSelector('.garden__later', { state: 'attached' });
+  const early = await page.evaluate(() => {
+    const boxes = document.querySelectorAll('[id^="box-"]').length;
+    document.querySelector<HTMLElement>('.garden__picked')!.click();
+    return boxes === 0;
+  });
+  expect(early).toBe(true);
+  await expect(page.locator('[id^="box-"]').and(page.locator(':target'))).toBeInViewport();
+});
+
+test('the ladybird goes where the finger goes, and ends on a whole number', async ({ page, isMobile }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/garden');
+  await idea(page, 'markov');
+  await page.waitForTimeout(400);
+  const stem = (await page.locator('.garden__stem').boundingBox())!;
+  const x = stem.x + stem.width / 2;
+  const middle = async () => {
+    const top = await page.locator('.garden__ladybird').evaluate((el) => el.getBoundingClientRect().top);
+    return top + 22;
+  };
+  const [low, high] = [stem.y + stem.height * 0.8, stem.y + stem.height * 0.33];
+  const check = async () => {
+    expect(Math.abs((await middle()) - high)).toBeLessThan(1);
+    // halfway through a hop the flower is there too, not only at the end
+    await expect(page.locator('.garden__stage')).toHaveClass(/is-moving/);
+  };
+  if (isMobile) await swipe(page, [x, low], [x, high], check);
+  else {
+    await page.mouse.move(x, low);
+    await page.mouse.down();
+    await page.mouse.move(x, high, { steps: 12 });
+    await check();
+    await page.mouse.up();
+  }
+  await expect(page.locator('.garden__stage')).not.toHaveClass(/is-moving/);
+  const hops = Number(await page.locator('output').textContent());
+  expect(hops).toBeGreaterThan(6);
+  await expect(page.getByRole('slider')).toHaveValue(String(hops));
+  if (!isMobile) {
+    await page.keyboard.press('ArrowDown'); // the keyboard goes on from there
+    await expect(page.getByRole('slider')).toHaveValue(String(hops - 1));
+    await page.keyboard.press('ArrowUp');
+    await expect(page.locator('output')).toHaveText(String(hops));
+  }
+  // where a whole number of hops is, not where the finger was
+  await expect.poll(async () => Math.abs((await middle()) - (stem.y + 22 + (1 - hops / 12) * (stem.height - 44)))).toBeLessThan(1);
 });
 
 test('the words are at the end, one link away from the flower and back', async ({ page }) => {

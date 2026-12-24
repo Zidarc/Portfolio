@@ -47,7 +47,7 @@
   pointer-events: none;
 }
 
-.garden__hero > :not(.garden__frame) :is(a, button, input, ul),
+.garden__hero > :not(.garden__frame) :is(a, button, input, ul, .garden__stem),
 .garden__hero > .garden__picked {
   pointer-events: auto;
 }
@@ -221,9 +221,15 @@
 .garden__stage {
   --petal: min(100cqh / 2.5, (100cqw - 21rem) / 2.3);
   position: relative;
+  justify-self: center;
+  width: calc(var(--petal) * 2.3);
   height: calc(var(--petal) * 2.5);
   isolation: isolate;
+  /* a finger here moves the flower, whichever way it goes. Anywhere else it scrolls the page, so it's no bigger than it has to be */
+  border-radius: 50%;
+  touch-action: none;
   user-select: none;
+  -webkit-tap-highlight-color: transparent;
   transition: scale 0.95s cubic-bezier(0.3, 0.9, 0.3, 1);
 }
 
@@ -232,18 +238,13 @@
   scale: 0.92;
 }
 
-/* the flower can be turned by hand; on a phone sideways, so up and down still scrolls the page */
-.garden__stage.is-loose {
-  touch-action: pan-y;
-}
-
-.garden__stage.is-loose,
-.garden__stage.is-loose .garden__petal {
+.garden__stage,
+.garden__stage .garden__petal {
   cursor: grab;
 }
 
-.garden__stage.is-loose:active,
-.garden__stage.is-loose:active .garden__petal {
+.garden__stage:active,
+.garden__stage:active .garden__petal {
   cursor: grabbing;
 }
 
@@ -299,7 +300,7 @@
 }
 
 /* any matrix: the paper's own grid goes over the flower, and fades out before it reaches the words */
-[data-view='matrix'] .garden__behind {
+.is-over .garden__behind {
   z-index: 1;
 }
 
@@ -331,7 +332,7 @@
 }
 
 /* the first time, each petal turns out of the one before it */
-.garden__stage:not(.is-turning) .garden__petal {
+.garden__stage .garden__petal {
   transition-delay: calc(var(--i) * 14ms);
 }
 
@@ -346,9 +347,15 @@
   transition: opacity 0.4s, scale 0.25s;
 }
 
-.garden__petal:hover .crayon,
 .garden__petal[aria-pressed='true'] .crayon {
   scale: 1.07;
+}
+
+/* (on a phone the last thing touched stays "hovered") */
+@media (hover: hover) {
+  .garden__petal:hover .crayon {
+    scale: 1.07;
+  }
 }
 
 .garden__stage.is-open .garden__petal:not([aria-pressed='true'], :hover) .garden__leaf {
@@ -371,20 +378,39 @@
   inset: 0;
   background: color-mix(in srgb, var(--petal-colour) 38%, var(--paper));
   clip-path: var(--petal-shape);
+  transform-origin: 0 50%;
+}
+
+.is-solid .garden__petal[aria-pressed='true']::before {
+  scale: 1.07;
 }
 
 .is-solid.is-open .garden__petal.garden__petal .garden__leaf {
   opacity: 1;
 }
 
-/* while it moves it's drawn on one canvas (Turning.tsx), and what it stands in for keeps out of the way */
-.garden__turning {
+/* while it moves it's drawn on one canvas (Moving.tsx), and what that stands in for keeps out of the way */
+.garden__moving {
+  position: absolute;
+  top: 50%;
+  left: 50%;
   z-index: 100;
+  max-width: none;
+  translate: -50% -50%;
   pointer-events: none;
 }
 
-.garden__stage.is-moving :is(.garden__petal, .garden__behind, .garden__labels, .garden__tap) {
+.garden__stage.is-moving :is(.garden__petal, .garden__behind, .garden__tap) {
   visibility: hidden;
+}
+
+/* (stars stay where they are, with the moving lines behind them) */
+.is-stars .garden__moving {
+  z-index: -1;
+}
+
+.garden__stage.is-moving.is-stars .garden__petal {
+  visibility: visible;
 }
 
 /* stars: the same buttons, with a star drawn over where the petal was */
@@ -452,7 +478,8 @@
   --bee-dark: var(--crayon-graphite);
   --bee-shadow: #4a3420;
   position: absolute;
-  inset: 0;
+  /* (all the way to the sides of the page) */
+  inset: 0 calc(50% - 50cqw);
   z-index: 201;
   pointer-events: none;
 }
@@ -478,8 +505,6 @@
   border-radius: 50%;
   pointer-events: auto;
   cursor: pointer;
-  /* (two quick taps are for the bee, not for zooming) */
-  touch-action: manipulation;
 }
 
 /* the middle of the flower: (0, 0) */
@@ -526,7 +551,7 @@
   image-rendering: pixelated;
 }
 
-/* a round handle to pull. Its ring is small; the part that takes a finger is 44px */
+/* a round handle: a drag pulls the nearest one */
 .garden__grip {
   position: absolute;
   top: 50%;
@@ -535,13 +560,7 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  cursor: grab;
-  touch-action: none;
   animation: garden-in 0.5s 0.8s both;
-}
-
-.garden__grip:active {
-  cursor: grabbing;
 }
 
 .garden__grip::before {
@@ -674,51 +693,68 @@
   font-variant-numeric: tabular-nums;
 }
 
-.garden__knob input {
-  --stem: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 400' preserveAspectRatio='none'%3E%3Cpath d='M22 2C17 50 26 90 22 140S18 230 23 280S20 360 22 398' fill='none' stroke='%23000' stroke-width='6' stroke-linecap='round'/%3E%3Cpath d='M23 318C31 300 40 298 43 288C31 288 24 302 23 318ZM21 208C13 190 4 188 1 178C13 178 20 192 21 208ZM24 108C32 90 41 88 43 78C32 78 25 92 24 108Z' stroke='%23000' stroke-linejoin='round'/%3E%3C/svg%3E");
-  --ladybird: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44' stroke='%23312f2d' stroke-linecap='round' stroke-width='2'%3E%3Cpath d='M9 19L3 15M8 27H2M10 34L5 39M35 19L41 15M36 27H42M34 34L39 39M18 7L14 2M26 7L30 2' fill='none' stroke='%237d766f' stroke-width='2.500'/%3E%3Ccircle cx='22' cy='12' r='7.500' fill='%23312f2d'/%3E%3Cellipse cx='22' cy='26' rx='14.500' ry='15.500' fill='%23d6453d'/%3E%3Cpath d='M22 11V41'/%3E%3Cg fill='%23312f2d' stroke='none'%3E%3Ccircle cx='15' cy='21' r='3'/%3E%3Ccircle cx='29' cy='21' r='3'/%3E%3Ccircle cx='15' cy='31' r='2.600'/%3E%3Ccircle cx='29' cy='31' r='2.600'/%3E%3C/g%3E%3C/svg%3E");
+.garden__stem {
   position: relative;
   width: 44px;
   height: 100%;
-  margin: 0;
-  background: none;
-  appearance: none;
-  writing-mode: vertical-lr;
-  /* (the big numbers at the top) */
-  direction: rtl;
   touch-action: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
   cursor: grab;
 }
 
-.garden__knob input:active {
+.garden__stem:active {
   cursor: grabbing;
 }
 
 /* the stem is a mask, so it's the green of the day or of the night */
-.garden__knob input::before {
+.garden__stem::before {
+  --stem: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 400' preserveAspectRatio='none'%3E%3Cpath d='M22 2C17 50 26 90 22 140S18 230 23 280S20 360 22 398' fill='none' stroke='%23000' stroke-width='6' stroke-linecap='round'/%3E%3Cpath d='M23 318C31 300 40 298 43 288C31 288 24 302 23 318ZM21 208C13 190 4 188 1 178C13 178 20 192 21 208ZM24 108C32 90 41 88 43 78C32 78 25 92 24 108Z' stroke='%23000' stroke-linejoin='round'/%3E%3C/svg%3E");
   content: '';
   position: absolute;
   inset: 6px 0;
   background: var(--crayon-green);
   mask: var(--stem) center / 100% 100% no-repeat;
+}
+
+/* the real slider, for the keyboard and screen readers (Stem.tsx) */
+.garden__stem input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  writing-mode: vertical-lr;
+  /* (the big numbers at the top) */
+  direction: rtl;
+}
+
+/* (as strong as the rule that gives inputs the pointer: the stem has it here) */
+.garden__hero > .garden__knob .garden__stem input {
   pointer-events: none;
 }
 
-.garden__knob input::-webkit-slider-thumb {
-  position: relative;
-  width: 44px;
-  height: 44px;
-  border: 0;
-  background: var(--ladybird) center / contain no-repeat;
-  appearance: none;
+/* as high as her whole climb, with her at the top of it (so she'd lie over what's below the stem: the stem takes the finger) */
+.garden__ladybird {
+  position: absolute;
+  inset: 0 0 44px;
+  pointer-events: none;
+  transition: transform 0.3s;
+  will-change: transform;
 }
 
-.garden__knob input::-moz-range-thumb {
-  width: 44px;
+.garden__ladybird::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
   height: 44px;
-  border: 0;
-  border-radius: 0;
-  background: var(--ladybird) center / contain no-repeat;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44' stroke='%23312f2d' stroke-linecap='round' stroke-width='2'%3E%3Cpath d='M9 19L3 15M8 27H2M10 34L5 39M35 19L41 15M36 27H42M34 34L39 39M18 7L14 2M26 7L30 2' fill='none' stroke='%237d766f' stroke-width='2.500'/%3E%3Ccircle cx='22' cy='12' r='7.500' fill='%23312f2d'/%3E%3Cellipse cx='22' cy='26' rx='14.500' ry='15.500' fill='%23d6453d'/%3E%3Cpath d='M22 11V41'/%3E%3Cg fill='%23312f2d' stroke='none'%3E%3Ccircle cx='15' cy='21' r='3'/%3E%3Ccircle cx='29' cy='21' r='3'/%3E%3Ccircle cx='15' cy='31' r='2.600'/%3E%3Ccircle cx='29' cy='31' r='2.600'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.garden__stem input:focus-visible + .garden__ladybird::before {
+  border-radius: 50%;
+  outline: 3px solid var(--crayon-blue);
 }
 
 .garden__play {
@@ -789,6 +825,11 @@
 .garden__order button[aria-pressed='true'] {
   border-color: var(--crayon-orange);
   background: color-mix(in srgb, var(--crayon-orange) 14%, transparent);
+}
+
+/* about as high as the boxes that come here */
+.garden__later {
+  height: 600vh;
 }
 
 .garden__words {
@@ -911,6 +952,7 @@
   .garden__label,
   .garden__grip,
   .garden__lean,
+  .garden__ladybird,
   .garden__petal .crayon {
     transition: none;
   }

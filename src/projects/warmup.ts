@@ -17,7 +17,18 @@ let started = false;
 /** Building the scenes waits this long for their fonts, at most. */
 const FONT_WAIT_MS = 3000;
 
-const nextIdle = () => new Promise<void>((resolve) => idle(resolve));
+/** Something on the screen needs every frame it can get, so this waits. */
+let busy = false;
+export const holdWarmup = (on: boolean) => {
+  busy = on;
+};
+/** How often it looks whether that's over, in ms. */
+const LOOK_MS = 300;
+
+async function nextIdle() {
+  while (busy) await new Promise((resolve) => setTimeout(resolve, LOOK_MS));
+  await new Promise<void>((resolve) => idle(resolve));
+}
 
 async function warm(projects: Project[]) {
   for (const { theme } of projects) {

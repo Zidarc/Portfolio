@@ -11,6 +11,9 @@ const BASE = 15;
 /** The paper it's on, in hundredths of a petal: its left edge is the middle of the flower. */
 export const PETAL_PAPER = { x: 0, y: -25, w: 108, h: 50 };
 
+/** The stage is this many petals high (garden.css). */
+export const STAGE_HIGH = 2.5;
+
 /** Half the petal's width, `t` of the way from its base to its tip: widest past the middle. */
 const halfWidth = (t: number) => HALF * Math.sin(Math.PI * t ** 1.5) ** 0.8;
 const along = (t: number) => BASE + (LENGTH - BASE) * t;
