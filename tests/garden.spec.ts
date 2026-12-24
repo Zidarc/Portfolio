@@ -443,9 +443,9 @@ test('secrets are found by touch, kept, and undone once the matrix is full', asy
   // Humsaya's petal is pure red, and red turns yellow
   const petal = page.locator('.garden__petal[aria-label="Humsaya"]');
   await expect(petal).toHaveAttribute('style', /crayon-red\) 100%/);
-  await page.getByRole('button', { name: 'The rainbow' }).click();
+  await page.getByRole('button', { name: 'A small cloud' }).click();
   await expect(petal).toHaveAttribute('style', /crayon-red\) 0%.*crayon-yellow\) 100%/);
-  await page.getByRole('button', { name: 'A cloud' }).click();
+  await page.getByRole('button', { name: 'A cloud', exact: true }).click();
   await idea(page, 'rotation');
   await page.getByRole('button', { name: 'The middle of the flower' }).click();
   await page.locator('.garden__theme').click();

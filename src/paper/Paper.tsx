@@ -138,8 +138,8 @@ export default function Paper({ inGarden }: { inGarden?: boolean }) {
         <i>R</i>(<i>θ</i>) <M rows={[['a', 0], [0, 'b']]} /> <b>s</b> + <b>t</b>, with a slightly different tilt <i>θ</i> and
         sizes <i>a</i>, <i>b</i> every time, which is why no two letters come out quite alike. A bump of a cloud is a Bézier
         curve, and every point on it is a linear combination (1 − <i>t</i>)² <b>a</b> + 2<i>t</i>(1 − <i>t</i>) <b>b</b> +{' '}
-        <i>t</i>² <b>c</b> of three control points, with weights that add up to 1. The rainbow is one half circle three
-        times, times a diagonal matrix of a different size each time. The small cloud is the big one times{' '}
+        <i>t</i>² <b>c</b> of three control points, with weights that add up to 1. The small cloud is the big one
+        times{' '}
         <M rows={[[-0.73, 0], [0, 0.73]]} />, which shrinks it and turns it round.
       </p>
       <p>
@@ -422,7 +422,7 @@ export default function Paper({ inGarden }: { inGarden?: boolean }) {
 const TABLE: [string, ReactNode][] = [
   ['A petal', <><i>M</i><b>x</b> + <b>t</b>, one drawing for all {N}</>],
   ['A letter', 'a rotation times a diagonal matrix, and a shift'],
-  ['The clouds and the rainbow', 'linear combinations of control points; diagonal matrices'],
+  ['The clouds', 'linear combinations of control points; the small one is the big one times a diagonal matrix'],
   ['Wax on a pixel', 'projection onto a line, and the length of what’s left'],
   ['The paper’s grain', <>a blur with a rank 1 matrix, <b>g</b><b>g</b><sup>T</sup></>],
   ['The 3D flower', 'a 3 × 3 rotation, then a projection'],

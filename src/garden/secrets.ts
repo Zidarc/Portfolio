@@ -19,7 +19,7 @@ export interface Secret {
 
 export const secrets: Secret[] = [
   { id: 'shear', sign: 'det = 1', name: 'A shear', clue: 'Lean on the title.', say: 'Slanted writing is upright writing times a shear. It slides the tops sideways and keeps every area the same, so its determinant is 1.' },
-  { id: 'permutation', sign: 'P³ = I', name: 'A permutation', clue: 'Touch the rainbow.', say: 'Red turned yellow, yellow turned blue, blue turned red. This matrix only swaps the crayons round, so after three touches every colour is home again: P³ = I.' },
+  { id: 'permutation', sign: 'P³ = I', name: 'A permutation', clue: 'Touch the little cloud.', say: 'Red turned yellow, yellow turned blue, blue turned red. This matrix only swaps the crayons round, so after three touches every colour is home again: P³ = I.' },
   { id: 'projection', sign: 'P² = P', name: 'A projection', clue: 'Make it rain.', say: 'Every petal that lands is projected onto the ground. Doing it twice changes nothing, because it’s flat already: P² = P.' },
   { id: 'inverse', sign: 'M⁻¹M = I', name: 'An inverse', clue: 'Stay for the night, then come back to the day.', say: 'One matrix turns every crayon into chalk, and its inverse turns the chalk back: M⁻¹M = I.' },
   { id: 'origin', sign: 'A0 = 0', name: 'The origin', clue: 'Find the one spot that no matrix can move.', say: 'A0 = 0, whatever A is. The whole garden went round this spot, and it stayed where it was.' },

@@ -202,7 +202,7 @@ export function Garden() {
   const [touring, setTouring] = useState(false);
   /** While things move by themselves the bee visits the projects one by one, until somebody picks one. */
   const [guided, setGuided] = useState(true);
-  /** Touches of the title, the rainbow and the clouds. */
+  /** Touches of the title and the clouds. */
   const [leaning, setLeaning] = useState(false);
   const [swaps, setSwaps] = useState(0);
   const [raining, setRaining] = useState(false);
@@ -491,19 +491,16 @@ export function Garden() {
               <button type="button" aria-label="A cloud" onClick={rain}>
                 <CrayonDoodle name="cloud" decorative seed={5} delay={700} tempo={1.8} color="var(--crayon-blue)" />
               </button>
+              {/* the first cloud again, times a matrix (garden.css) */}
               <button
                 type="button"
-                aria-label="The rainbow"
+                aria-label="A small cloud"
                 onClick={() => {
                   setSwaps((n) => n + 1);
                   find('permutation');
                 }}
               >
-                <CrayonDoodle name="rainbow" decorative seed={8} delay={1100} tempo={1.8} />
-              </button>
-              {/* the first cloud again, times a matrix (garden.css) */}
-              <button type="button" aria-label="A small cloud" onClick={rain}>
-                <CrayonDoodle name="cloud" decorative seed={5} delay={1900} tempo={1.8} color="var(--crayon-blue)" />
+                <CrayonDoodle name="cloud" decorative seed={5} delay={1100} tempo={1.8} color="var(--crayon-blue)" />
               </button>
             </div>
             <ThemeButton className="garden__theme" />

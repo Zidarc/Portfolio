@@ -115,12 +115,8 @@
   margin-top: 18px;
 }
 
-.garden__sky button:nth-child(2) .crayon {
-  width: 104px;
-}
-
 /* the first cloud, turned round and made smaller by a diagonal matrix */
-.garden__sky button:nth-child(3) .crayon {
+.garden__sky button:nth-child(2) .crayon {
   width: 72px;
   margin-top: 4px;
   transform: matrix(-0.73, 0, 0, 0.73, 0, 0);
@@ -888,10 +884,6 @@
   .garden__sky button .crayon.crayon {
     width: 48px;
     margin: 0;
-  }
-
-  .garden__sky button:nth-child(2) .crayon.crayon {
-    width: 64px;
   }
 
   .garden__about {
