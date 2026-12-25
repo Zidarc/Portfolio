@@ -1,5 +1,6 @@
 import { inRings } from './beds.ts';
-import { about, apply3, scale, scale3, times, type Mat, type Mat3, type Vec, type Vec3 } from './linalg.ts';
+import { about, apply3, det, dot, scale, scale3, times, type Mat, type Mat3, type Vec, type Vec3 } from './linalg.ts';
+import { covers } from './petal.ts';
 
 /*
  * The flower in 3D. Each petal is still the one flat drawing: it's stood up in space, turned with a 3 x 3 rotation
@@ -27,22 +28,38 @@ export const toward = (round: number, up: number): Vec3 => {
   return [Math.cos(e) * Math.cos(a), Math.cos(e) * Math.sin(a), Math.sin(e)];
 };
 
-/** A petal stood up in space, as it's seen: what's left of it on the screen, and how near its tip is. */
-export function standing(R: Mat3, round: number, up: number, size: number, wide = 1): { m: Mat; depth: number } {
+/** A petal stood up in space, as it's seen: what's left of it on the screen, how near its tip is, and straight up from it. */
+export interface Standing {
+  m: Mat;
+  depth: number;
+  normal: Vec3;
+}
+/** What it takes to know if something's hidden by it. */
+export type Screen = Pick<Standing, 'm' | 'normal'>;
+export function standing(R: Mat3, round: number, up: number, size: number, wide = 1): Standing {
   const along = apply3(R, toward(round, up));
   const across = apply3(R, toward(round + 90, 0));
   return {
     m: [scale(size, [along[0], wide * across[0]]), scale(size, [along[1], wide * across[1]])],
     depth: size * along[2],
+    normal: toward(round, up + 90),
   };
 }
+
+/**
+ * Is a point on the far side of the petal's plane? The dot product with its normal says which side the point is on, and
+ * the determinant which side you see (negative: the petal's back).
+ */
+export const behind = ({ m, normal }: Screen, at: Vec3) => dot(normal, at) * det(m) < 0;
+/** Do any of these petals hide the point from you? */
+export const hidden = (petals: readonly Screen[], R: Mat3, at: Vec3) => petals.some((p) => behind(p, at) && covers(p.m, flat(R, at)));
 
 /** How petal i stands. Each ring starts a bit further round, so its petals fill the gaps of the ring below. */
 function stood(i: number) {
   const { ring, nth, of } = inRings(i, SIZES);
   return { round: (nth / of) * 360 + ring * 25, ...RINGS[ring]! };
 }
-export function lily(i: number, R: Mat3): { m: Mat; depth: number } {
+export function lily(i: number, R: Mat3): Standing {
   const { round, up, size } = stood(i);
   return standing(R, round, up, size, WIDE);
 }

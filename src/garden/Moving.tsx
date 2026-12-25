@@ -3,7 +3,7 @@ import { idle } from '../idle.ts';
 import { grainTile } from '../scribble/brush.ts';
 import { petals } from './beds.ts';
 import type { Mat, Vec } from './linalg.ts';
-import { PETAL_OUTLINE, PETAL_PAPER, PETAL_TOUCH, STAGE_HIGH } from './petal.ts';
+import { PETAL_OUTLINE, PETAL_PAPER, PETAL_TOUCH, PICKED, STAGE_HIGH } from './petal.ts';
 import type { Art, Line, Numbers, View } from './views.ts';
 
 /** The drawing on the stage is this many petals wide (garden.css), and as high as the stage. */
@@ -12,8 +12,6 @@ const WIDE = 3.4;
 const MAX_DPR = 2;
 /** Petals and the stage can still be changing size this long after a new idea was picked, in ms. */
 const SETTLED = 700;
-/** The picked petal is this much bigger (garden.css). */
-const PICKED = 1.07;
 
 const trace = (ctx: CanvasRenderingContext2D, points: readonly { x: number; y: number }[]) => {
   ctx.beginPath();

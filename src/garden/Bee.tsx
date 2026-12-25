@@ -2,9 +2,9 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { usePrefersReducedMotion } from '../crayon/usePrefersReducedMotion.ts';
 import { createRng } from '../crayon/random.ts';
 import { useTheme } from '../theme.ts';
-import { arc, FAR, FLIGHT, flying, FOLD, landed, LOOP, looping, parts, type Ink, type Part, type Pose } from './bee.ts';
-import { flat } from './lily.ts';
-import { add, apply3, unturn, type Vec, type Vec3 } from './linalg.ts';
+import { arc, FAR, FLIGHT, flying, FOLD, landed, LOOP, looping, parts, type Ink, type Pose } from './bee.ts';
+import { behind, flat, hidden } from './lily.ts';
+import { add, apply3, diag, mul, unturn, type Mat, type Vec, type Vec3 } from './linalg.ts';
 import { PETAL, STAGE_HIGH } from './petal.ts';
 import { move } from './transform.ts';
 import type { Numbers, Perch } from './views.ts';
@@ -15,6 +15,8 @@ const ABOVE = 0.6;
 const MAX_DPR = 2;
 /** The dotted line behind her shows this many flights, the oldest faintest. */
 const TRAIL = 3;
+/** After a new idea was picked the petals need this long to be about where they belong, in ms (garden.css). Until then none hides her. */
+const GLIDE = 500;
 /** Crayon strokes of her wing, as [x0, y0, x1, y1, …] in petals. */
 const WING = PETAL.strokes.map(({ line }) => Array.from(line, (n) => n / 100));
 
@@ -42,8 +44,8 @@ function coloursOf(el: Element): Colours {
   };
 }
 
-/** Draws her, and rubs in under her: her paper (so nothing shows through), her trail and her shadow. */
-function draw(ctx: CanvasRenderingContext2D, pose: Pose, trail: [Vec3, Vec3][], done: number, { R, at, ground }: Perch, ink: Colours, grain: CanvasPattern) {
+/** Draws her on her own bit of paper (so nothing shows through), with her shadow and her trail, except what a petal hides. */
+function draw(ctx: CanvasRenderingContext2D, pose: Pose, trail: [Vec3, Vec3][], done: number, { R, at, ground, petals }: Perch, ink: Colours, grain: CanvasPattern) {
   const { width, height } = ctx.canvas;
   const petal = height / (STAGE_HIGH + ABOVE);
   const { size } = pose;
@@ -55,7 +57,7 @@ function draw(ctx: CanvasRenderingContext2D, pose: Pose, trail: [Vec3, Vec3][], 
     ctx.arc(x(p), y(p), r * petal, 0, 2 * Math.PI);
     ctx.fill();
   };
-  const wing = ({ at: root, m: [[a, b], [c, d]] }: Extract<Part, { is: 'wing' }>, stroke: number[]) => {
+  const wing = ({ at: root, m: [[a, b], [c, d]] }: { at: Vec; m: Mat }, stroke: number[]) => {
     ctx.beginPath();
     for (let i = 0; i < stroke.length; i += 2) {
       const [u, v] = [stroke[i]!, stroke[i + 1]!];
@@ -129,14 +131,25 @@ function draw(ctx: CanvasRenderingContext2D, pose: Pose, trail: [Vec3, Vec3][], 
     ctx.fill();
   }
 
+  // a petal between you and her hides her: this canvas is over all of them, so its shape is cut out of her
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'destination-out';
+  for (const p of petals) {
+    if (!behind(p, pose.at)) continue;
+    wing({ at: [0, 0], m: mul(p.m, diag(1, -1)) }, WING[1]!); // (on paper y points down)
+    ctx.fill();
+  }
+
   // a dot every so often along the way she came
+  ctx.globalCompositeOperation = 'destination-over';
   trail.forEach(([from, to], i) => {
     const age = trail.length - 1 - i;
     ctx.globalAlpha = [0.75, 0.4, 0.2][age]!;
     const dots = Math.round(9 + 9 * Math.hypot(to[0] - from[0], to[1] - from[1]));
     for (let k = 1; k < dots; k++) {
       if (age === 0 && k / dots > done - 0.12) break;
-      disc(flat(R, arc(from, to, k / dots)), 0.011, ink.line);
+      const dot = arc(from, to, k / dots);
+      if (!hidden(petals, R, dot)) disc(flat(R, dot), 0.011, ink.line);
     }
   });
   ctx.globalAlpha = 1;
@@ -165,7 +178,7 @@ export function Bee({ view, on, perch, perchAt, watch, moving, carried, hopping,
   onTap: () => void;
   onLoop: () => void;
 }) {
-  const { to, R, at, size } = perch;
+  const { to, R, at, size, petals } = perch;
   const canvas = useRef<HTMLCanvasElement>(null);
   const theme = useTheme();
   const reducedMotion = usePrefersReducedMotion();
@@ -182,6 +195,8 @@ export function Bee({ view, on, perch, perchAt, watch, moving, carried, hopping,
   const seen = useRef({ view, R, at });
   const held = useRef(perch);
   held.current = perch;
+  /** When the petals set off for where they are in this view. */
+  const planted = useRef(performance.now());
   const tools = useRef<{ ink: Colours; grain: CanvasPattern } | null>(null);
 
   const paint = useRef(() => {});
@@ -189,7 +204,8 @@ export function Bee({ view, on, perch, perchAt, watch, moving, carried, hopping,
     const el = canvas.current!;
     const ctx = el.getContext('2d')!;
     if (!tools.current || !el.width) return;
-    draw(ctx, pose.current, trail.current, done.current, held.current, tools.current.ink, tools.current.grain);
+    const gliding = !reducedMotion && performance.now() - planted.current < GLIDE;
+    draw(ctx, pose.current, trail.current, done.current, gliding ? { ...held.current, petals: [] } : held.current, tools.current.ink, tools.current.grain);
   };
 
   // her colours, by day and at night
@@ -216,6 +232,7 @@ export function Bee({ view, on, perch, perchAt, watch, moving, carried, hopping,
     const was = seen.current;
     seen.current = { view, R, at };
     if (was.view === view) return;
+    planted.current = performance.now();
     const [here, turn] = [apply3(was.R, pose.current.at), (pose.current.heading * Math.PI) / 180];
     const ahead = unturn(R, apply3(was.R, [Math.cos(turn), Math.sin(turn), 0]));
     pose.current = {
@@ -305,7 +322,7 @@ export function Bee({ view, on, perch, perchAt, watch, moving, carried, hopping,
     <div className="garden__bee" aria-hidden="true">
       <canvas ref={canvas} />
       {/* where she lands, not where she is: moving anything but the canvas every frame would cost a style and layer check */}
-      <span className="garden__tap" onClick={tap} style={{ transform: `${move(add(at, flat(R, to)))} translate(-50%, -50%)` }} />
+      <span className="garden__tap" hidden={hidden(petals, R, to)} onClick={tap} style={{ transform: `${move(add(at, flat(R, to)))} translate(-50%, -50%)` }} />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import type { Point } from '../crayon/geometry.ts';
 import { createRng } from '../crayon/random.ts';
 import { finishPlan, handDrawn, type CrayonPlan } from '../crayon/strokes.ts';
+import { det, type Mat, type Vec } from './linalg.ts';
 
 /** Every petal is this one drawing, with the same seed: only its matrix and its colour differ. */
 export const PETAL_SEED = 18;
@@ -10,6 +11,9 @@ const HALF = 17;
 const BASE = 15;
 /** The paper it's on, in hundredths of a petal: its left edge is the middle of the flower. */
 export const PETAL_PAPER = { x: 0, y: -25, w: 108, h: 50 };
+
+/** The picked petal is this much bigger (garden.css). */
+export const PICKED = 1.07;
 
 /** The stage is this many petals high (garden.css). */
 export const STAGE_HIGH = 2.5;
@@ -22,6 +26,12 @@ const side = (sign: number): Point[] =>
   Array.from({ length: 25 }, (_, i) => ({ x: along(i / 24), y: sign * halfWidth(i / 24) }));
 
 export const PETAL_OUTLINE: Point[] = [...side(-1), ...side(1).reverse()];
+/** Is a point (in petals from the middle of the flower) on the petal that m places? Undoing m puts it on the drawing. */
+export function covers(m: Mat, [x, y]: Vec): boolean {
+  const [[a, b], [c, d]] = m;
+  const t = ((100 * (d * x - b * y)) / det(m) - BASE) / (LENGTH - BASE);
+  return t > 0 && t < 1 && Math.abs((100 * (a * y - c * x)) / det(m)) < halfWidth(t);
+}
 /** Roughly the petal, with room for its wax: only this takes the pointer, because its neighbours' paper overlaps it. */
 export const PETAL_TOUCH: Point[] = [[13, 0], [48.6, -13], [75.6, -19], [95, -14], [108, 0], [95, 14], [75.6, 19], [48.6, 13]].map(([x, y]) => ({ x: x!, y: y! }));
 

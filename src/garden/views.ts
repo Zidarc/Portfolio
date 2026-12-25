@@ -8,7 +8,8 @@ import {
 import { landed, STANDS, type Pose } from './bee.ts';
 import { CLEARING, FAR, ROW, seenFrom, type Land } from './land.ts';
 import { isFibonacci } from './secrets.ts';
-import { bloom, flat, lily, onBloom, perch, seeds, spot, stem, turn3 } from './lily.ts';
+import { bloom, flat, lily, onBloom, perch, seeds, spot, stem, turn3, type Screen, type Standing } from './lily.ts';
+import { PICKED } from './petal.ts';
 
 /*
  * One petal is one project. A view re-plants the same petals using one idea from linear algebra, with one number
@@ -62,12 +63,10 @@ export const beeRoute = petals.map((_, start) => {
 
 // ---------- the views ----------
 
-/** Where a petal goes: multiplied by m, then moved by t. */
-export interface Place {
+/** Where a petal goes: multiplied by m, then moved by t. (`depth` and `normal` only in 3D.) */
+export interface Place extends Partial<Standing> {
   m: Mat;
   t: Vec;
-  /** How near it is to you, for the view in 3D. */
-  depth?: number;
   /** Where its name goes, if that isn't just past its tip: from the same point as the petal. */
   name?: Vec;
 }
@@ -237,6 +236,8 @@ export interface Perch {
   size: number;
   /** How high the ground is under a point, for her shadow (null: nothing there). */
   ground: (x: number, y: number) => number | null;
+  /** The petals she can be behind, in 3D. */
+  petals: readonly Screen[];
 }
 
 /** The flat views are drawn on the ground, and she stands on it, seen from this many degrees above it. */
@@ -247,12 +248,16 @@ const air = () => null;
 
 /** The bee in any view: on the picked project, except where she follows her own dice. */
 export function beeOn(view: View, now: Numbers, picked: number, { m, t }: Place): Perch {
-  if (view.id === 'markov') return { ...beeNow(now, picked), size: 1, ground: onBloom };
-  if (view.id === 'lily') return { to: add3(perch(picked), [0, 0, STANDS]), R: turn3(now.x, now.free[0]!), at: LILY_AT, size: 1, ground: air };
+  const standing = petals.flatMap((_, i): Screen[] => {
+    const { m, normal } = view.place(i, now, picked);
+    return normal ? [{ m: i === picked ? mul(m, diag(PICKED)) : m, normal }] : [];
+  });
+  if (view.id === 'markov') return { ...beeNow(now, picked), size: 1, ground: onBloom, petals: standing };
+  if (view.id === 'lily') return { to: add3(perch(picked), [0, 0, STANDS]), R: turn3(now.x, now.free[0]!), at: LILY_AT, size: 1, ground: air, petals: standing };
   const size = view.bee ?? 1;
   const [x, y] = view.shape === 'star' ? t : add(t, apply(m, [0.66, 0]));
   // seen from above at an angle, the ground looks shorter from front to back
-  return { to: [x, y / Math.sin((ABOVE * Math.PI) / 180), STANDS * size], R: FROM_ABOVE, at: HERE, size, ground: level };
+  return { to: [x, y / Math.sin((ABOVE * Math.PI) / 180), STANDS * size], R: FROM_ABOVE, at: HERE, size, ground: level, petals: [] };
 }
 
 // -- sunflower --

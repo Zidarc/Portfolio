@@ -8,7 +8,7 @@ import { add, angleBetween, apply, apply3, det, dot, eigenSymmetric, eigenvector
 import { HOME, hop, SIDE, stir } from '../src/garden/cat.ts';
 import { swapped, toNight } from '../src/garden/colour.ts';
 import { AT, CLEARING, LAND, listed } from '../src/garden/land.ts';
-import { flat, turn3 } from '../src/garden/lily.ts';
+import { behind, flat, hidden, lily, perch, turn3 } from '../src/garden/lily.ts';
 import { CORNER, INKS, plants, type Kind } from '../src/garden/plants.ts';
 import { PLANT, plantAll } from '../src/garden/planting.ts';
 import { secretIn, secrets } from '../src/garden/secrets.ts';
@@ -106,6 +106,25 @@ test.describe('the maths the garden claims', () => {
     }
     last.at.forEach((n, k) => expect(n).toBeCloseTo(b[k]!, 5));
     expect(last.folded).toBeCloseTo(1, 2);
+  });
+
+  test('in 3D a petal hides what is right behind it, and nothing in front of it', () => {
+    for (const [spin, tilt] of [[0, 34], [77, 12], [200, 60], [310, 5]] as const) {
+      const R = turn3(spin, tilt);
+      const you = unturn(R, [0, 0, 1]);
+      petals.forEach((_, i) => {
+        const petal = lily(i, R);
+        if (Math.abs(det(petal.m)) < 0.02) return; // (seen from the edge there's nothing to hide behind)
+        const on = perch(i).map((n) => 0.7 * n);
+        const off = (far: number) => on.map((n, k) => n + far * you[k]!) as unknown as Vec3;
+        expect(hidden([petal], R, off(-0.1)), `behind ${i} at ${spin}, ${tilt}`).toBe(true);
+        expect(hidden([petal], R, off(0.1)), `in front of ${i} at ${spin}, ${tilt}`).toBe(false);
+        // on its far side, but past its tip: there you see it
+        const past = perch(i).map((n, k) => 1.3 * n - 0.1 * you[k]!) as unknown as Vec3;
+        expect(behind(petal, past)).toBe(true);
+        expect(hidden([petal], R, past)).toBe(false);
+      });
+    }
   });
 
   test('in every flat view the bee stands on the picked project', () => {
