@@ -9,7 +9,7 @@ import { Plant } from '../garden/Plant.tsx';
 import { find, secrets } from '../garden/secrets.ts';
 import { Clues } from '../garden/Secrets.tsx';
 import { beeAfter, fix, tools, views } from '../garden/views.ts';
-import { BeeFigure, ChalkFigure, Figure, WaxFigure } from './Figures.tsx';
+import { BeeFigure, ChalkFigure, Figure, TreeFigure, WaxFigure } from './Figures.tsx';
 import './paper.css';
 
 const N = petals.length;
@@ -315,6 +315,51 @@ export default function Paper({ inGarden }: { inGarden?: boolean }) {
         place is carried over from one basis to the other with a rotation and the transpose of another.
       </p>
 
+      <h2>The garden behind it</h2>
+      <p>
+        Around the flower there’s a garden of almost 30,000 plants (fewer on a small screen), and it’s made of the petal too.
+        A blade of grass is the petal times a diagonal matrix that leaves it hardly any width. A tulip is seven petals
+        standing up, a daisy thirteen lying down, a pine is rings of them. In three dimensions a petal needs a 3 × 2 matrix:
+        one column says where its tip goes, the other where its side goes.
+      </p>
+      <p>
+        <b>Trees</b> are products. A tree has three matrices <i>K</i><sub>1</sub>, <i>K</i><sub>2</sub>, <i>K</i>
+        <sub>3</sub>, each a rotation times a number below 1, and a branch with the matrix <i>F</i> has the three children{' '}
+        <i>FK</i><sub>1</sub>, <i>FK</i><sub>2</sub>, <i>FK</i><sub>3</sub>. After four generations every twig is a product like{' '}
+        <i>K</i><sub>2</sub><i>K</i><sub>1</sub><i>K</i><sub>1</sub><i>K</i><sub>3</sub>, and there are 3⁴ = 81 of them. The order
+        matters: <i>K</i><sub>1</sub><i>K</i><sub>2</sub> and <i>K</i><sub>2</sub><i>K</i><sub>1</sub> are different twigs.
+      </p>
+      <Figure caption="Three matrices, multiplied once, twice, three and four times.">
+        <TreeFigure />
+      </Figure>
+      <p>
+        <b>Seeing it.</b> A shift isn’t linear, but it is in one dimension more. Give every point a 1 as its fourth number, and
+        turning the garden, stepping back from it and looking at it are one 4 × 4 matrix. The last row of it makes a number{' '}
+        <i>w</i>, how far away the point is, and dividing by <i>w</i> makes far things small. The turn in it is the flower’s own{' '}
+        <i>R</i>, so when you spin the flower, the garden comes along.
+      </p>
+      <p>
+        <b>What the ideas do to it.</b> A plant is planted once, at a point <b>p</b>. After that, whatever happens to the
+        flower happens to the ground:
+      </p>
+      <ul>
+        <li>with a matrix <i>A</i>, every plant stands at <i>A</i><b>p</b>. If det <i>A</i> = 0, the whole garden, trees too, stands on one line;</li>
+        <li>with a basis <i>B</i>, it stands at <i>B</i><b>k</b>, where both numbers in <b>k</b> are whole. That’s what rows of plants are;</li>
+        <li>the wind’s symmetric matrix pushes it along its eigenvector, and everything that grows bends the same way;</li>
+        <li>on the spiral, plant <i>k</i> is turned by the <i>k</i>-th power of one rotation;</li>
+        <li>in the Markov chain, a flower is as big as the bee’s chance of being on its project;</li>
+        <li>with the waves, the height of the ground is the same sum of cosines as the outline of the flower;</li>
+        <li>
+          the pond is <b>x</b><sup>T</sup><i>S</i><b>x</b> &lt; 1, and the plants make room for it with <i>S</i><sup>−1/2</sup>, the
+          matrix that turns a circle into exactly that ellipse.
+        </li>
+      </ul>
+      <p>
+        All of this is a list of 42 numbers. From one idea to the next the garden goes through the linear combinations (1 −{' '}
+        <i>s</i>) <b>a</b> + <i>s</i> <b>b</b> of two such lists, while <i>s</i> goes from 0 to 1, and a graphics card does the
+        multiplying, for every corner of every petal, sixty times a second.
+      </p>
+
       <h2>Colour</h2>
       <p>
         A colour is a vector in <b>R</b>³: so much red, green and blue light. Every petal is a linear combination of three crayons,{' '}
@@ -384,7 +429,8 @@ export default function Paper({ inGarden }: { inGarden?: boolean }) {
       <p>
         Not everything can be. The angles go through sines and cosines before they become entries of a matrix. Lengths need
         a square root. Whether the wax reaches the bottom of a bump is a threshold, and a threshold is as far from linear as it
-        gets. The bee throws dice. Her take-off and landing are eased by a polynomial, so she doesn’t jerk, and how long a petal
+        gets. Dividing by <i>w</i>, which makes far trees small, is a division by one of the coordinates. The hills are sines, and
+        where things grow is chance. The bee throws dice. Her take-off and landing are eased by a polynomial, so she doesn’t jerk, and how long a petal
         grows for its probability was chosen by eye. The words are only words.
       </p>
       <p>
@@ -434,6 +480,8 @@ const TABLE: [string, ReactNode][] = [
   ['The stars', <>angles in <b>R</b><sup>{tools.length}</sup></>],
   ['The wavy outline', 'projections onto orthogonal functions'],
   ['The pond', 'level curves of a quadratic form'],
+  ['The garden behind it', '4 × 4: one matrix shows all the plants'],
+  ['A tree', 'products of three matrices'],
   ['A petal’s colour', 'a linear combination of three crayons'],
   ['Night', 'a 3 × 3 matrix and a shift, by least squares'],
   ['Your finger', 'the inverse of the map to the screen'],

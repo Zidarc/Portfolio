@@ -6,6 +6,7 @@ import {
   transpose, type Mat, type Mat3, type Vec, type Vec3,
 } from './linalg.ts';
 import { landed, STANDS, type Pose } from './bee.ts';
+import { CLEARING, FAR, ROW, seenFrom, type Land } from './land.ts';
 import { isFibonacci } from './secrets.ts';
 import { bloom, flat, lily, onBloom, perch, seeds, spot, stem, turn3 } from './lily.ts';
 
@@ -125,6 +126,8 @@ export interface View {
   bee?: number;
   place: (i: number, now: Numbers, picked: number) => Place;
   art?: (now: Numbers, picked: number) => Art;
+  /** What it does to the garden behind the flower: only what's different from LAND (land.ts). */
+  land: (now: Numbers, picked: number) => Partial<Land>;
   /** The matrix being used right now, and what it says about the picked project. */
   read: (now: Numbers, picked: number) => { name: string; matrix?: readonly (readonly number[])[]; note: string };
   /** Dragging anywhere from one point to another adds this much to x, and to each free number (a tilt first). */
@@ -191,6 +194,8 @@ function flowerBeds(b1: Vec, b2: Vec): { place: (i: number) => Place; art: () =>
     },
   };
 }
+/** The beds' two arrows as steps on the ground, for the rows of plants there. */
+const inRows = (b2: Vec): Partial<Land> => ({ pitch: 21, away: 5, rows: 1, B: mul(diag(ROW / B1[0]), transpose([B1, b2])), grid: 0.5, mist: 0.9 });
 const leaning = (deg: number): Vec => scale(0.62, apply(rotation(deg), E1));
 
 // -- wind --
@@ -307,6 +312,15 @@ function dropAt(i: number, A: Mat): Vec {
   const { ring, nth, of } = inRings(i, DROPS);
   return ellipse(A, RINGS[ring]!.size)(((nth + 0.25) / of) * 360);
 }
+/** Turns the circles round the flower into the ellipses x^T A x = constant: it's P D^(-1/2) P^T, the inverse of A's square root. */
+export const unroot = (A: Mat): Mat => {
+  const { values, P } = eigenSymmetric(A);
+  return mul(mul(P, diag(1 / Math.sqrt(values[0]), 1 / Math.sqrt(values[1]))), transpose(P));
+};
+/** The clearing round the flower (land.ts), this many times wider, is the pond. */
+const POND = 1.5;
+/** Seen from straight above, from as far away as makes its edge the outer ripple. */
+const POND_AWAY = FAR * ((0.94 * POND * CLEARING) / 0.92 - 1);
 /** The pond's handle is where the outer ripple crosses this direction: only the xy term moves it. */
 const DIAGONAL = apply(rotation(45), E1);
 
@@ -358,6 +372,7 @@ export const views: View[] = [
     labels: 'projects',
     place: (i, { x }) => ({ m: rotation(i * TURN + x), t: HERE }),
     art: () => ({ dots: heart }),
+    land: ({ x }) => ({ yaw: x, pitch: 20, away: 3 }),
     read: ({ x }, i) => ({
       name: 'R',
       matrix: rotation(i * TURN + x),
@@ -380,6 +395,7 @@ export const views: View[] = [
         dots: seeds(R).map((p) => ({ at: add(p, LILY_AT), r: 0.013, colour: 'var(--crayon-brown)' })),
       };
     },
+    land: ({ x, free }) => ({ yaw: x, pitch: seenFrom(free[0]!), mist: 0.2 }),
     read: ({ x, free }, i) => {
       const R = turn3(x, free[0]!);
       const { depth } = lily(i, R);
@@ -414,6 +430,7 @@ export const views: View[] = [
         ],
       };
     },
+    land: (now) => ({ pitch: 52, away: 9, A: partly(now), hills: 0.15, grid: 0.8, mist: 0.85 }),
     read: (now) => {
       const size = det(partly(now));
       const says =
@@ -441,6 +458,7 @@ export const views: View[] = [
     labels: 'beds',
     place: (i, { x }) => flowerBeds(B1, leaning(x)).place(i),
     art: ({ x }) => flowerBeds(B1, leaning(x)).art(),
+    land: ({ x }) => inRows(leaning(x)),
     read: ({ x }, i) => {
       const { bed } = petals[i]!;
       const zero = bed.at[0] === 0 && bed.at[1] === 0;
@@ -465,6 +483,7 @@ export const views: View[] = [
       const { lines } = flowerBeds(B1, straighten(leaning(LEAN), B1, x / 100)).art();
       return { lines: [...lines, { pts: [HERE, leaning(LEAN)], colour: BLUE, look: 'dashed' }] };
     },
+    land: ({ x }) => inRows(straighten(leaning(LEAN), B1, x / 100)),
     read: ({ x }) => {
       const b2 = straighten(leaning(LEAN), B1, x / 100);
       const left = dot(B1, b2);
@@ -492,6 +511,7 @@ export const views: View[] = [
       ],
       dots: heart,
     }),
+    land: ({ x }) => ({ pitch: 15, away: 2, A: wind(x), wind: 0.05 + x }),
     read: ({ x }, i) => {
       const before = apply(rotation(i * TURN), E1);
       const after = apply(wind(x), before);
@@ -524,6 +544,7 @@ export const views: View[] = [
         colour: j % 3 ? 'var(--crayon-yellow)' : 'var(--crayon-orange)',
       })),
     }),
+    land: ({ x }) => ({ pitch: 72, away: 13, spiral: 1, turn: x, hills: 0, mist: 0.7 }),
     read: ({ x }, i) => ({
       name: 'A',
       matrix: mul(diag(SHRINK), rotation(x)),
@@ -553,6 +574,7 @@ export const views: View[] = [
         dots: seeds(R).map((p) => ({ at: add(p, BLOOM_AT), r: 0.013, colour: 'var(--crayon-brown)' })),
       };
     },
+    land: ({ x, free: [tilt = 0, turn = 0] }, picked) => ({ yaw: turn, pitch: seenFrom(tilt), often: beeAfter(x, picked).map((p) => 1.5 * likely(p)), mist: 0.4 }),
     read: ({ x: at }, picked) => {
       const x = Math.round(at);
       const now = beeAfter(x, picked);
@@ -586,6 +608,7 @@ export const views: View[] = [
         }),
       ),
     }),
+    land: () => ({ pitch: 7, stars: 1, mist: 0.88 }),
     read: (_, i) => {
       if (norm(toolVectors[i]!) === 0) return { name: '', note: `${nameOf(i)} hasn’t told anyone its tools yet. That’s the zero vector, and it has no angle to anything.` };
       const near = petals
@@ -618,6 +641,7 @@ export const views: View[] = [
       ],
       dots: heart,
     }),
+    land: ({ x }) => ({ pitch: 20, away: 7, hills: 0.1, ripples: 1, waves: x }),
     read: ({ x: at }) => {
       const x = Math.round(at);
       let worst = 0;
@@ -656,6 +680,7 @@ export const views: View[] = [
         ],
       };
     },
+    land: ({ x }) => ({ pitch: 86, away: POND_AWAY, A: mul(diag(POND), unroot(form(x))), pond: 1, S: mul(diag((0.94 * POND * CLEARING) ** -2), form(x)), hills: 0, mist: 0.35 }),
     read: ({ x }) => {
       const { values } = eigenSymmetric(form(x));
       return {

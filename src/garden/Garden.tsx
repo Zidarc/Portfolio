@@ -18,7 +18,7 @@ import { Cat } from './Cat.tsx';
 import { mixed, swapped } from './colour.ts';
 import { Drawing } from './Drawing.tsx';
 import { add, apply, diag, norm, scale, type Vec } from './linalg.ts';
-import { jumpToLinked } from './jump.ts';
+import { jumpOnClick, jumpToLinked } from './jump.ts';
 import { Moving } from './Moving.tsx';
 import { PETAL, PETAL_SEED, PETAL_SHAPE, PETAL_TOUCH_SHAPE, STAGE_HIGH, STAR } from './petal.ts';
 import { Plant, Seeds } from './Plant.tsx';
@@ -41,6 +41,9 @@ const Paper = lazy(() =>
     ),
   })),
 );
+
+// (nor do they need the garden behind the flower to use the flower)
+const Meadow = lazy(() => import('./Meadow.tsx').catch(() => ({ default: () => null })));
 
 /** How long the first petal is alone before the rest turn out of it, in ms. */
 const OPEN_MS = 900;
@@ -494,6 +497,12 @@ export function Garden() {
       <Seeds />
       <main className="garden">
         <div ref={hero} className="garden__hero">
+          {/* everything else that grows here: once the flower is coloured in */}
+          {drawn && (
+            <Suspense>
+              <Meadow view={view} picked={picked} latest={latest} watch={watch} moving={moving} stage={stage} look={`${theme} ${swaps}`} swaps={swaps} on={inView} still={reducedMotion} />
+            </Suspense>
+          )}
           <header className="garden__top">
             <a className="garden__back" href="/#projects">
               ← Ali's site
@@ -631,7 +640,7 @@ export function Garden() {
 
           <section className="garden__about" aria-label={view.idea}>
             <h2>
-              <a href={`#about-${view.id}`} title="What is this?">
+              <a href={`#about-${view.id}`} title="What is this?" onClick={jumpOnClick}>
                 {view.idea}
               </a>
             </h2>

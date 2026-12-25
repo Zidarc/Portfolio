@@ -12,9 +12,8 @@ const WIDE = 3.4;
 const MAX_DPR = 2;
 /** Petals and the stage can still be changing size this long after a new idea was picked, in ms. */
 const SETTLED = 700;
-/** The picked petal is this much bigger, and in the flat views the others are this faint (garden.css). */
+/** The picked petal is this much bigger (garden.css). */
 const PICKED = 1.07;
-const FAINT = 0.86;
 
 const trace = (ctx: CanvasRenderingContext2D, points: readonly { x: number; y: number }[]) => {
   ctx.beginPath();
@@ -22,8 +21,8 @@ const trace = (ctx: CanvasRenderingContext2D, points: readonly { x: number; y: n
   ctx.closePath();
 };
 
-/** A petal as one ready picture: the wax that's on the page, and in 3D the petal's own paper under it. */
-function stamp(button: HTMLElement, solid: boolean): HTMLCanvasElement {
+/** A petal as one ready picture: the wax that's on the page, and the petal's own paper under it. */
+function stamp(button: HTMLElement): HTMLCanvasElement {
   const wax = button.querySelector('canvas')!;
   const el = document.createElement('canvas');
   [el.width, el.height] = [wax.width, wax.height];
@@ -32,11 +31,9 @@ function stamp(button: HTMLElement, solid: boolean): HTMLCanvasElement {
   ctx.setTransform(wax.width / PETAL_PAPER.w, 0, 0, wax.height / PETAL_PAPER.h, 0, wax.height / 2);
   trace(ctx, PETAL_TOUCH);
   ctx.clip();
-  if (solid) {
-    trace(ctx, PETAL_OUTLINE);
-    ctx.fillStyle = getComputedStyle(button, '::before').backgroundColor;
-    ctx.fill();
-  }
+  trace(ctx, PETAL_OUTLINE);
+  ctx.fillStyle = getComputedStyle(button, '::before').backgroundColor;
+  ctx.fill();
   ctx.drawImage(wax, 0, PETAL_PAPER.y, PETAL_PAPER.w, PETAL_PAPER.h);
   return el;
 }
@@ -148,8 +145,8 @@ export function Moving({ on, ready, view, picked, look, now, watch }: {
     // (the stars don't move, only the lines between them do: those stay on the page)
     if (view.shape !== 'star') {
       const buttons = stage.querySelectorAll<HTMLElement>('.garden__petal');
-      const of = `${look} ${solid} ${buttons[0]!.querySelector('canvas')!.width}`;
-      if (stamps.current.of !== of) stamps.current = { of, all: Array.from(buttons, (b) => stamp(b, solid)) };
+      const of = `${look} ${buttons[0]!.querySelector('canvas')!.width}`;
+      if (stamps.current.of !== of) stamps.current = { of, all: Array.from(buttons, stamp) };
     }
     return kit.current;
   };
@@ -179,9 +176,7 @@ export function Moving({ on, ready, view, picked, look, now, watch }: {
     };
 
     const put = (i: number, [[a, b], [c, d]]: Mat, [x, y]: Vec) => {
-      const isPicked = i === picked;
-      const size = petal * (isPicked ? PICKED : 1);
-      ctx.globalAlpha = solid || isPicked ? 1 : FAINT;
+      const size = petal * (i === picked ? PICKED : 1);
       ctx.setTransform(a, -c, -b, d, w / 2 + x * petal, h / 2 - y * petal);
       ctx.drawImage(stamps.current.all[i]!, 0, (PETAL_PAPER.y / 100) * size, (PETAL_PAPER.w / 100) * size, (PETAL_PAPER.h / 100) * size);
     };

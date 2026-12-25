@@ -1,4 +1,5 @@
 import { memo, useEffect, useState } from 'react';
+import { jumpOnClick } from './jump.ts';
 import { hush, secrets, startOver, useSecrets } from './secrets.ts';
 import { Shower } from './Shower.tsx';
 import './Secrets.css';
@@ -65,7 +66,7 @@ export const SecretMatrix = memo(function SecretMatrix() {
       <p className="secrets__score">
         rank {found.length} · determinant {all ? 1 : 0}
       </p>
-      <a href="#clues">clues ↓</a>
+      <a href="#clues" onClick={jumpOnClick}>clues ↓</a>
     </div>
   );
 });

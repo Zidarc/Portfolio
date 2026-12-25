@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { landed, parts, type Ink } from '../garden/bee.ts';
 import { toNight } from '../garden/colour.ts';
+import { add, apply, diag, mul, rotation, scale, type Mat, type Vec } from '../garden/linalg.ts';
 import { turn3 } from '../garden/lily.ts';
 import { placed } from '../garden/Plant.tsx';
 import { CRAYONS } from '../scribble/brush.ts';
@@ -37,6 +38,29 @@ export function BeeFigure({ heading, tilt, wings, folded = 0 }: { heading: numbe
     </svg>
   );
 }
+
+const KIDS = [mul(rotation(38), diag(0.74)), mul(rotation(-6), diag(0.7)), mul(rotation(-44), diag(0.72))];
+/** The same three matrices, multiplied once, twice, three and four times. */
+export const TreeFigure = () => (
+  <svg className="garden__art plant" viewBox="-80 -140 740 146" role="img" aria-label="Four trees, each with one more generation of branches than the one before">
+    {[1, 2, 3, 4].map((depth) => {
+      const branches: ReactNode[] = [];
+      const grow = (at: Vec, F: Mat, left: number) => {
+        const end = add(at, apply(F, [0.42, 0]));
+        const key = branches.length;
+        branches.push(<path key={key} d={`M${at[0] * 100} ${-at[1] * 100}L${end[0] * 100} ${-end[1] * 100}`} style={{ color: 'var(--crayon-brown)', strokeWidth: 1.4 + 1.3 * left }} />);
+        if (left) KIDS.forEach((K) => grow(end, mul(F, K), left - 1));
+        else branches.push(<use key={key + 0.5} href="#petal" transform={placed(mul(F, diag(0.22 + 0.1 * depth)), add(end, scale(-0.02, [1, 0])))} style={{ color: 'var(--crayon-green)' }} />);
+      };
+      grow([0, 0], rotation(90), depth);
+      return (
+        <g key={depth} transform={`translate(${(depth - 1) * 184} 0)`}>
+          {branches}
+        </g>
+      );
+    })}
+  </svg>
+);
 
 /** How far a pixel is from a crayon stroke: the smallest least-squares problem there is. */
 export const WaxFigure = () => (

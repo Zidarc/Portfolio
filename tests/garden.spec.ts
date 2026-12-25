@@ -7,7 +7,10 @@ import { petals } from '../src/garden/beds.ts';
 import { add, angleBetween, apply, apply3, det, dot, eigenSymmetric, eigenvectors, mul, norm, scale, unturn, type Mat, type Vec, type Vec3 } from '../src/garden/linalg.ts';
 import { HOME, hop, SIDE, stir } from '../src/garden/cat.ts';
 import { swapped, toNight } from '../src/garden/colour.ts';
+import { AT, CLEARING, LAND, listed } from '../src/garden/land.ts';
 import { flat, turn3 } from '../src/garden/lily.ts';
+import { CORNER, INKS, plants, type Kind } from '../src/garden/plants.ts';
+import { PLANT, plantAll } from '../src/garden/planting.ts';
 import { secretIn, secrets } from '../src/garden/secrets.ts';
 import { beeAfter, beeNow, beeOn, beeRoute, hopFrom, hops, tries, views } from '../src/garden/views.ts';
 
@@ -48,6 +51,47 @@ test.describe('the maths the garden claims', () => {
       for (let k = 1; k < route.length; k++) expect(hops[route[k - 1]!]![route[k]!]).toBeGreaterThan(0);
       expect(route).toHaveLength(view('markov').knob.max + 1);
     });
+  });
+
+  test('every plant is a drawing the graphics card can take, and has a place of its own', () => {
+    for (const [kind, { corners, faces }] of Object.entries(plants)) {
+      expect(corners.length % CORNER, kind).toBe(0);
+      expect(corners.every(Number.isFinite), kind).toBe(true);
+      expect(Math.max(...faces), kind).toBeLessThan(corners.length / CORNER);
+      expect(corners.length / CORNER, kind).toBeLessThan(2 ** 16);
+    }
+    const rows = new Set<string>();
+    for (const [kind, own] of plantAll(50)) for (let k = 0; k < own.length; k += PLANT) {
+      const [x, y, i, j, , , , , ink, , project] = own.subarray(k, k + PLANT) as unknown as number[];
+      expect(ink!, kind).toBeLessThan(INKS.length);
+      expect(project!, kind).toBeLessThan(petals.length);
+      if ((['farGrass', 'grass', 'star', 'loose', 'dab'] as Kind[]).includes(kind)) continue;
+      expect(Math.hypot(x!, y!), kind).toBeGreaterThanOrEqual(CLEARING - 0.4);
+      // in rows, it's a whole number of steps along each vector, and nobody else stands there
+      expect([i, j].every(Number.isInteger), kind).toBe(true);
+      expect(rows.has(`${i} ${j}`), `${kind} at ${i} ${j}`).toBe(false);
+      rows.add(`${i} ${j}`);
+    }
+  });
+
+  test('what an idea does to its flower, it does to the garden', () => {
+    const land = (id: string, x: number, free = view(id).free ?? []) => ({ ...LAND, ...view(id).land(at(x, free), 3) });
+    // (the shader finds everything by its place in this list)
+    const l = listed({ ...LAND, yaw: 1, pitch: 2, away: 3, A: [[4, 5], [6, 7]], rows: 8, B: [[9, 10], [11, 12]], spiral: 13, turn: 14, hills: 15, ripples: 16, waves: 17, wind: 18, stars: 19, pond: 20, S: [[21, 22], [23, 24]], grid: 25, mist: 26 });
+    expect(l.slice(0, AT.often)).toEqual(l.slice(0, AT.often).map((_, i) => i + 1));
+    expect([AT.A, AT.rows, AT.B, AT.S, AT.grid].map((i) => l[i])).toEqual([4, 8, 9, 21, 25]);
+    for (const v of views) expect(listed(land(v.id, v.knob.start)), v.id).toHaveLength(l.length);
+
+    // determinant 0: everything that grows stands on one line
+    const { A } = land('matrix', 1, [1, 2, 0.5, 1]);
+    expect(det([apply(A, [3, 1]), apply(A, [-2, 7])])).toBeCloseTo(0);
+    // the pond never reaches what stands round the clearing
+    const { min, max } = view('quadratic').knob;
+    for (const x of [min, (min + max) / 2, max]) for (let deg = 0; deg < 360; deg += 20) {
+      const { A, S } = land('quadratic', x);
+      const p = apply(A, scale(CLEARING, [Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180)]));
+      expect(dot(p, apply(S, p)), `${x} ${deg}`).toBeCloseTo(0.94 ** -2);
+    }
   });
 
   test('the bee flies from petal to petal, over the flower, without a jump', () => {
@@ -225,6 +269,60 @@ test('every idea plants the garden, and a petal can be picked and turned', async
   expect(errors).toEqual([]);
 });
 
+/** How green the lower left of the first screen is, where only the garden can be: from 0 to 1. */
+const green = async (page: Page) => {
+  const png = (await page.screenshot({ clip: { x: 0, y: 560, width: 40, height: 80 } })).toString('base64');
+  return page.evaluate(async (png) => {
+    const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+    const ctx = Object.assign(document.createElement('canvas'), { width: 40, height: 80 }).getContext('2d')!;
+    ctx.drawImage(image, 0, 0, 40, 80);
+    const { data } = ctx.getImageData(0, 0, 40, 80);
+    let many = 0;
+    for (let i = 0; i < data.length; i += 4) if (data[i + 1]! > data[i]! + 12 && data[i + 1]! > data[i + 2]! + 12) many++;
+    return many / (data.length / 4);
+  }, png);
+};
+
+test('a whole garden grows behind the flower', async ({ page }) => {
+  const wrong: string[] = [];
+  page.on('console', (m) => ['error', 'warning'].includes(m.type()) && m.text().includes('garden') && wrong.push(m.text()));
+  await page.goto('/garden');
+  await expect.poll(() => green(page), { timeout: 15_000 }).toBeGreaterThan(0.4);
+  expect(wrong).toEqual([]);
+  // it's only something to look at: a hand goes through it
+  await expect(page.locator('.garden__meadow')).toHaveCSS('pointer-events', 'none');
+});
+
+test('with less motion the garden keeps still, and still follows the ideas', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/garden#rotation');
+  await expect.poll(() => green(page), { timeout: 15_000 }).toBeGreaterThan(0.4);
+  const clip = { x: 0, y: 560, width: 40, height: 80 };
+  const before = await page.screenshot({ clip });
+  await page.waitForTimeout(500);
+  expect(before.equals(await page.screenshot({ clip }))).toBe(true);
+  await idea(page, 'quadratic');
+  await expect.poll(async () => before.equals(await page.screenshot({ clip }))).toBe(false);
+});
+
+test('without 3D graphics there is just the flower', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...more: unknown[]) {
+      return kind === 'webgl2' ? null : (get as (...a: unknown[]) => unknown).call(this, kind, ...more);
+    } as typeof get;
+  });
+  await page.goto('/garden');
+  await expect(page.locator('.garden__meadow')).toBeAttached({ timeout: 15_000 });
+  await expect(page.locator('.garden__meadow')).toBeHidden();
+  await idea(page, 'matrix');
+  await expect(page.locator('.garden__stage')).toHaveAttribute('data-view', 'matrix');
+  expect(await green(page)).toBeLessThan(0.05);
+  expect(errors).toEqual([]);
+});
+
 test('the drawing can be moved by hand, and a matrix typed in', async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/garden');
@@ -285,14 +383,15 @@ test('the flower turns by itself, and a tap on it picks a petal without stopping
   await page.evaluate(() =>
     addEventListener('click', (e) => {
       const petal = (e.target as Element).closest('.garden__petal');
-      if (petal) document.body.dataset.pressed ??= petal.getAttribute('aria-label')!;
+      if (petal) document.body.dataset.pressed = petal.getAttribute('aria-label')!;
     }, true),
   );
   let pressed = '';
   for (let k = 0; k < 6 && !pressed; k++) {
     const spot = [box.x + box.width / 2 + (k % 2 ? 0.7 : -0.7) * petal, box.y + box.height / 2 + (0.05 + 0.06 * k) * petal] as const;
     await (isMobile ? page.touchscreen.tap(...spot) : page.mouse.click(...spot));
-    pressed = (await page.locator('body').getAttribute('data-pressed')) ?? '';
+    // (on a busy computer the click comes a little after the tap, and the next tap would pick another petal)
+    pressed = await page.waitForFunction(() => document.body.dataset.pressed, null, { timeout: 700 }).then((p) => p.jsonValue() as Promise<string>, () => '');
   }
   expect(pressed).not.toBe('');
   await expect(page.locator('.garden__picked')).toContainText(pressed);
@@ -527,7 +626,7 @@ test('the paper has every figure, and its PDF is there', async ({ page, request 
   page.on('pageerror', (err) => errors.push(err.message));
   await page.goto('/paper');
   await expect(page).toHaveTitle(/Matrices/);
-  await expect(page.locator('figure .plant')).toHaveCount(views.length + 3);
+  await expect(page.locator('figure .plant')).toHaveCount(views.length + 4);
   expect(await page.locator('main').innerHTML()).not.toContain('NaN');
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   const pdf = await request.get((await page.getByRole('link', { name: 'Get it as a PDF' }).getAttribute('href'))!);

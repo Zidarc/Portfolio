@@ -32,6 +32,11 @@ turns in 3D, and the bee visits the projects. Pick an idea by its picture and th
 plays by itself, has a slider (a ladybird on a stem), and moves under a finger: spin the flower, pull an arrow, stretch a
 ripple. A tour goes through all of them. The matrices shown are the ones that place the petals on the page.
 
+**The garden behind it** is a whole meadow in 3D: tulips, daisies, poppies, lupins, sunflowers, mushrooms, bushes and four
+kinds of tree, all made from the same one petal, and a tree is three matrices multiplied with each other again and again.
+Whatever an idea does to the flower, it does to the garden: a matrix bends the ground (determinant 0 puts every tree on one
+line), a basis plants it in rows, the wind bends it, the sunflower winds it into a spiral, and a quadratic form digs a pond.
+
 **The words** are all at the end of the page: a small paper that goes through everything above it, from the crayon's wax to
 the bee's wings, and gives the matrix behind each thing. The garden's own code draws its figures. It's also a page of its
 own (`/paper`) and a [PDF](public/a-garden-planted-with-matrices.pdf).
@@ -84,6 +89,8 @@ Posts are Markdown files in `content/blog/`, turned into pages at build time. Th
   - Switching day and night recolours what you can see at once, and the rest in idle moments.
   - Project scenes far off screen aren't rendered.
   - The garden's flower is 16 buttons at rest, and one canvas with the same matrices while it moves. React sits that out.
+  - The meadow behind the flower is drawn by the graphics card (WebGL 2): the shaders do all the multiplying. It loads after
+    the flower, gets coarser on a slow device, stops when it's out of sight, and without WebGL the page works without it.
   - The garden's slider follows the finger directly, and the flower comes up before the rest of the page is built.
   - Changes are measured on the production build with the CPU slowed down.
 
@@ -193,7 +200,7 @@ docker run -p 8080:8080 --env-file .env.local portfolio   # http://localhost:808
 | `src/crayon/` | the crayon engine: handwriting, doodles, shapes, wax |
 | `src/sections/` | the landing page sections |
 | `src/projects/` | the project boxes and their animated scenes |
-| `src/garden/` | the project garden: the linear algebra (`linalg.ts`), each idea (`views.ts`), the secrets (`secrets.ts`), the page |
+| `src/garden/` | the project garden: the linear algebra (`linalg.ts`), each idea (`views.ts`), the secrets (`secrets.ts`), the meadow (`land.ts`, `plants.ts`, `planting.ts`, `meadow.glsl.ts`, `Meadow.tsx`), the page |
 | `src/paper/` | the paper at the end of the garden (and on `/paper`), and its figures |
 | `src/scribble/` | scribble mode and the sketchpad, including the AI client (`ai.ts`, `answers.ts`) |
 | `src/blog/`, `content/blog/` | the blog pages and posts |
