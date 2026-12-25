@@ -11,12 +11,14 @@ const LINKS = [
   { id: 'roles', label: 'Roles', colour: 'red' },
   { id: 'wins', label: 'Wins', colour: 'orange' },
   { id: 'skills', label: 'Skills', colour: 'green' },
-  { id: 'projects', label: 'Projects', colour: 'orange' },
+  { id: 'projects', label: 'Garden', colour: 'orange' },
   { id: 'contact', label: 'Contact', colour: 'purple' },
 ] as const;
 
 type LinkId = (typeof LINKS)[number]['id'];
 const IDS = LINKS.map((l) => l.id);
+/** All the projects are in the garden, a page of its own. (Its arrow still shows at the favourites on this page.) */
+const hrefOf = (id: LinkId) => (id === 'projects' ? '/garden' : `#${id}`);
 
 /** `sectionsReady`: the sections under the hero are in the page (they render just after the first paint). */
 export function Navbar({ sectionsReady = true }: { sectionsReady?: boolean }) {
@@ -97,7 +99,7 @@ export function Navbar({ sectionsReady = true }: { sectionsReady?: boolean }) {
               {LINKS.map(({ id, label, colour }) => (
                 <li key={id}>
                   <a
-                    href={`#${id}`}
+                    href={hrefOf(id)}
                     className="nav__link"
                     aria-current={active === id ? 'location' : undefined}
                     {...hoverProps(id)}
@@ -170,7 +172,7 @@ export function Navbar({ sectionsReady = true }: { sectionsReady?: boolean }) {
           <ul className="nav-sheet__list">
             {LINKS.map(({ id, label, colour }, i) => (
               <li key={id}>
-                <a href={`#${id}`} className="nav-sheet__link" onClick={() => setMenuOpen(false)}>
+                <a href={hrefOf(id)} className="nav-sheet__link" onClick={() => setMenuOpen(false)}>
                   <span className="nav-sheet__arrow">
                     <CrayonDoodle name="arrow" tempo={2} delay={150 + i * 260} decorative color={`var(--crayon-${colour})`} />
                   </span>

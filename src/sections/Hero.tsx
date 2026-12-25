@@ -102,15 +102,15 @@ export function Hero() {
           <p className={`hero__tagline ${named ? 'is-visible' : ''}`}>
             CS '29 at FAST NUCES, Karachi. Backend &amp; systems: I build things that don't fall over.
           </p>
-          <a
-            href={RESUME_URL}
-            target="_blank"
-            rel="noreferrer"
-            className={`hero__resume ${named ? 'is-visible' : ''}`}
-            tabIndex={named ? undefined : -1}
-          >
-            my résumé ↗
-          </a>
+          <p className={`hero__links ${named ? 'is-visible' : ''}`}>
+            <a href="/garden" className="hero__garden" tabIndex={named ? undefined : -1}>
+              <CrayonDoodle name="flower" instant decorative />
+              my project garden →
+            </a>
+            <a href={RESUME_URL} target="_blank" rel="noreferrer" className="hero__resume" tabIndex={named ? undefined : -1}>
+              my résumé ↗
+            </a>
+          </p>
         </div>
 
         <div className="hero__portrait">

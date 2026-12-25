@@ -39,17 +39,22 @@ const waxOn = (drawing: Locator) =>
     return { covered: waxed / (canvas.width * canvas.height), light: light / waxed };
   });
 
-test('the landing page loads, with the sketchpad in the menu', async ({ page, isMobile }) => {
+test('the landing page loads, with the garden and the sketchpad in the menu', async ({ page, isMobile }) => {
   const errors = watchErrors(page);
   await page.goto('/');
   await expect(page).toHaveTitle(/Ali Hussain/);
   await expect(page.locator('#projects')).toBeAttached();
+  await expect(page.getByRole('link', { name: 'my project garden' })).toBeInViewport();
   if (isMobile) {
     await page.getByRole('button', { name: 'Open menu' }).click();
-    await expect(page.getByRole('dialog', { name: 'Menu' }).getByRole('link', { name: 'Sketchpad' })).toBeVisible();
+    const menu = page.getByRole('dialog', { name: 'Menu' });
+    await expect(menu.getByRole('link', { name: 'Sketchpad' })).toBeVisible();
+    await menu.getByRole('link', { name: 'Garden' }).click();
   } else {
     await expect(page.locator('.nav__sketchpad')).toBeVisible();
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Garden' }).click();
   }
+  await expect(page).toHaveURL(/\/garden$/);
   expect(errors).toEqual([]);
 });
 
