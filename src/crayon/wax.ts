@@ -254,17 +254,27 @@ export function layWax({ strokes, messiness, x: left, y: top, width, height, sca
 /** Puts dabs number `from` up to `to` on the paper (image data), each in its stroke's colour. */
 export function layDabs(paper: Uint8ClampedArray, { at, cover, ends }: Wax, colours: readonly Rgb[], from: number, to: number) {
   let stroke = 0;
+  // (most drawings are one colour: then only how dense the wax is can change, and that's a third of the work)
+  const mixes = colours.some((c) => c.some((n, i) => n !== colours[0]![i]));
   for (let k = from; k < to; k++) {
     while (k >= ends[stroke]!) stroke++;
     const [r, g, b] = colours[stroke]!;
     const i = at[k]! * 4;
+    if (!paper[i + 3]) {
+      paper[i] = r;
+      paper[i + 1] = g;
+      paper[i + 2] = b;
+      paper[i + 3] = cover[k]!;
+      continue;
+    }
     const over = cover[k]! / 255;
     // wax over wax: it gets denser, and where colours cross they mix
     const total = over + (paper[i + 3]! / 255) * (1 - over);
+    paper[i + 3] = total * 255;
+    if (!mixes) continue;
     const share = over / total;
     paper[i] = paper[i]! + (r - paper[i]!) * share;
     paper[i + 1] = paper[i + 1]! + (g - paper[i + 1]!) * share;
     paper[i + 2] = paper[i + 2]! + (b - paper[i + 2]!) * share;
-    paper[i + 3] = total * 255;
   }
 }
