@@ -284,6 +284,7 @@ const green = async (page: Page) => {
 };
 
 test('a whole garden grows behind the flower', async ({ page }) => {
+  test.skip(!!process.env.CI, 'no graphics card there, so no garden (Meadow.tsx)');
   const wrong: string[] = [];
   page.on('console', (m) => ['error', 'warning'].includes(m.type()) && m.text().includes('garden') && wrong.push(m.text()));
   await page.goto('/garden');
@@ -294,6 +295,7 @@ test('a whole garden grows behind the flower', async ({ page }) => {
 });
 
 test('with less motion the garden keeps still, and still follows the ideas', async ({ page }) => {
+  test.skip(!!process.env.CI, 'no graphics card there, so no garden (Meadow.tsx)');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/garden#rotation');
   await expect.poll(() => green(page), { timeout: 15_000 }).toBeGreaterThan(0.4);

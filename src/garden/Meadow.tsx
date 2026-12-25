@@ -172,10 +172,17 @@ function ground() {
   return { at: new Float32Array(at), faces: new Uint16Array(faces) };
 }
 
+/** Is it the processor pretending to be a graphics card? Not every browser admits it (setUp), but the card's name does. */
+function imitated(gl: GL) {
+  const names = gl.getExtension('WEBGL_debug_renderer_info');
+  return /swiftshader|llvmpipe|software|basic render/i.test(gl.getParameter(names ? names.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+}
+
 /** Everything on the graphics card, and how to draw it. Null if this device can't. */
 function setUp(canvas: HTMLCanvasElement) {
-  const gl = canvas.getContext('webgl2', { antialias: false, powerPreference: 'low-power' });
-  if (!gl) return null;
+  // (without a graphics card the browser would draw all this with the processor, and the whole page would crawl)
+  const gl = canvas.getContext('webgl2', { antialias: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true });
+  if (!gl || imitated(gl)) return null;
   const [plant, land] = [program(gl, plantVertex, plantFragment), program(gl, groundVertex, groundFragment)];
   const wrong = land.wrong() ?? plant.wrong();
   if (wrong) {
